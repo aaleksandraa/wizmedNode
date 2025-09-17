@@ -1,4 +1,4 @@
-import heroImage from "@/assets/hero-medical.jpg";
+import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { SpecialtiesSection } from "@/components/SpecialtiesSection";
 import { FeaturedDoctors } from "@/components/FeaturedDoctors";
@@ -9,28 +9,8 @@ import { Phone, Mail, MapPin, Clock } from "lucide-react";
 const Index = () => {
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="bg-white shadow-soft border-b">
-        <div className="max-w-6xl mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center space-x-2">
-            <div className="w-10 h-10 bg-gradient-hero rounded-lg flex items-center justify-center">
-              <span className="text-white font-bold text-xl">M</span>
-            </div>
-            <span className="text-xl font-bold text-primary">MediBIH</span>
-          </div>
-          
-          <nav className="hidden md:flex space-x-6">
-            <a href="#" className="text-foreground hover:text-primary transition-colors">Doktori</a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">Specijalnosti</a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">O nama</a>
-            <a href="#" className="text-foreground hover:text-primary transition-colors">Kontakt</a>
-          </nav>
-          
-          <Button variant="medical" className="hidden md:block">
-            Za doktore
-          </Button>
-        </div>
-      </header>
+      {/* Navigation */}
+      <Navbar />
 
       {/* Hero Section */}
       <HeroSection />

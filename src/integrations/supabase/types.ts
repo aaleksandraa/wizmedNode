@@ -14,7 +14,181 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      doktori: {
+        Row: {
+          broj_ocjena: number | null
+          created_at: string
+          email: string | null
+          grad: string
+          id: string
+          ime: string
+          lokacija: string
+          ocjena: number | null
+          opis: string | null
+          prezime: string
+          prihvata_online: boolean | null
+          radno_vrijeme: Json | null
+          slika_url: string | null
+          specijalnost: string
+          telefon: string
+          updated_at: string
+        }
+        Insert: {
+          broj_ocjena?: number | null
+          created_at?: string
+          email?: string | null
+          grad: string
+          id?: string
+          ime: string
+          lokacija: string
+          ocjena?: number | null
+          opis?: string | null
+          prezime: string
+          prihvata_online?: boolean | null
+          radno_vrijeme?: Json | null
+          slika_url?: string | null
+          specijalnost: string
+          telefon: string
+          updated_at?: string
+        }
+        Update: {
+          broj_ocjena?: number | null
+          created_at?: string
+          email?: string | null
+          grad?: string
+          id?: string
+          ime?: string
+          lokacija?: string
+          ocjena?: number | null
+          opis?: string | null
+          prezime?: string
+          prihvata_online?: boolean | null
+          radno_vrijeme?: Json | null
+          slika_url?: string | null
+          specijalnost?: string
+          telefon?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      ocjene: {
+        Row: {
+          created_at: string
+          doktor_id: string
+          id: string
+          komentar: string | null
+          ocjena: number
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          doktor_id: string
+          id?: string
+          komentar?: string | null
+          ocjena: number
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          doktor_id?: string
+          id?: string
+          komentar?: string | null
+          ocjena?: number
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "ocjene_doktor_id_fkey"
+            columns: ["doktor_id"]
+            isOneToOne: false
+            referencedRelation: "doktori"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          adresa: string | null
+          created_at: string
+          datum_rodenja: string | null
+          grad: string | null
+          id: string
+          ime: string | null
+          prezime: string | null
+          telefon: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          adresa?: string | null
+          created_at?: string
+          datum_rodenja?: string | null
+          grad?: string | null
+          id?: string
+          ime?: string | null
+          prezime?: string | null
+          telefon?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          adresa?: string | null
+          created_at?: string
+          datum_rodenja?: string | null
+          grad?: string | null
+          id?: string
+          ime?: string | null
+          prezime?: string | null
+          telefon?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      termini: {
+        Row: {
+          created_at: string
+          datum_vrijeme: string
+          doktor_id: string
+          id: string
+          napomene: string | null
+          razlog: string | null
+          status: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          datum_vrijeme: string
+          doktor_id: string
+          id?: string
+          napomene?: string | null
+          razlog?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          datum_vrijeme?: string
+          doktor_id?: string
+          id?: string
+          napomene?: string | null
+          razlog?: string | null
+          status?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "termini_doktor_id_fkey"
+            columns: ["doktor_id"]
+            isOneToOne: false
+            referencedRelation: "doktori"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never

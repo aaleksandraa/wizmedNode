@@ -1,7 +1,11 @@
+import { useState } from "react";
+import { useAuth } from "@/contexts/AuthContext";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MapPin, Clock, Star, Phone, Calendar } from "lucide-react";
+import { BookAppointmentForm } from "./BookAppointmentForm";
 
 interface Doctor {
   id: string;
@@ -21,6 +25,8 @@ interface DoctorCardProps {
 }
 
 export function DoctorCard({ doctor }: DoctorCardProps) {
+  const { user } = useAuth();
+  const [showBooking, setShowBooking] = useState(false);
   return (
     <Card className="p-6 shadow-medium hover:shadow-strong transition-all duration-300 bg-gradient-card">
       <div className="flex gap-4">
@@ -57,12 +63,42 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           
           <div className="flex gap-2">
             {doctor.acceptsOnline && (
-              <Button variant="medical" size="sm" className="flex items-center gap-1">
-                <Calendar className="w-4 h-4" />
-                Zakaži termin
-              </Button>
+              <Dialog open={showBooking} onOpenChange={setShowBooking}>
+                <DialogTrigger asChild>
+                  <Button 
+                    variant="medical" 
+                    size="sm" 
+                    className="flex items-center gap-1"
+                    onClick={() => {
+                      if (!user) {
+                        window.location.href = '/auth';
+                        return;
+                      }
+                      setShowBooking(true);
+                    }}
+                  >
+                    <Calendar className="w-4 h-4" />
+                    Zakaži termin
+                  </Button>
+                </DialogTrigger>
+                <DialogContent>
+                  <DialogHeader>
+                    <DialogTitle>Zakažite termin kod {doctor.name}</DialogTitle>
+                  </DialogHeader>
+                  <BookAppointmentForm 
+                    doctorId={doctor.id} 
+                    doctorName={doctor.name}
+                    onSuccess={() => setShowBooking(false)}
+                  />
+                </DialogContent>
+              </Dialog>
             )}
-            <Button variant="medical-outline" size="sm" className="flex items-center gap-1">
+            <Button 
+              variant="medical-outline" 
+              size="sm" 
+              className="flex items-center gap-1"
+              onClick={() => window.open(`tel:${doctor.phone}`)}
+            >
               <Phone className="w-4 h-4" />
               {doctor.phone}
             </Button>
