@@ -1,0 +1,74 @@
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { MapPin, Clock, Star, Phone, Calendar } from "lucide-react";
+
+interface Doctor {
+  id: string;
+  name: string;
+  specialty: string;
+  rating: number;
+  reviewCount: number;
+  location: string;
+  nextAvailable: string;
+  phone: string;
+  image: string;
+  acceptsOnline: boolean;
+}
+
+interface DoctorCardProps {
+  doctor: Doctor;
+}
+
+export function DoctorCard({ doctor }: DoctorCardProps) {
+  return (
+    <Card className="p-6 shadow-medium hover:shadow-strong transition-all duration-300 bg-gradient-card">
+      <div className="flex gap-4">
+        <div className="w-20 h-20 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold text-lg">
+          {doctor.name.split(' ').map(n => n[0]).join('')}
+        </div>
+        
+        <div className="flex-1">
+          <div className="flex justify-between items-start mb-2">
+            <div>
+              <h3 className="font-semibold text-lg text-foreground">{doctor.name}</h3>
+              <p className="text-muted-foreground">{doctor.specialty}</p>
+            </div>
+            <Badge variant="secondary" className="bg-accent-light text-accent">
+              {doctor.acceptsOnline ? "Online rezervacija" : "Samo telefon"}
+            </Badge>
+          </div>
+          
+          <div className="flex items-center gap-4 mb-3 text-sm text-muted-foreground">
+            <div className="flex items-center gap-1">
+              <Star className="w-4 h-4 fill-medical-warning text-medical-warning" />
+              <span>{doctor.rating}</span>
+              <span>({doctor.reviewCount} ocjena)</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <MapPin className="w-4 h-4" />
+              <span>{doctor.location}</span>
+            </div>
+            <div className="flex items-center gap-1">
+              <Clock className="w-4 h-4" />
+              <span>{doctor.nextAvailable}</span>
+            </div>
+          </div>
+          
+          <div className="flex gap-2">
+            {doctor.acceptsOnline && (
+              <Button variant="medical" size="sm" className="flex items-center gap-1">
+                <Calendar className="w-4 h-4" />
+                Zakaži termin
+              </Button>
+            )}
+            <Button variant="medical-outline" size="sm" className="flex items-center gap-1">
+              <Phone className="w-4 h-4" />
+              {doctor.phone}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </Card>
+  );
+}
