@@ -1,0 +1,441 @@
+import { useState, useEffect } from 'react';
+import { useParams, Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Textarea } from '@/components/ui/textarea';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { MapPin, Phone, Star, Clock, Calendar, ArrowLeft, MessageSquare, Award } from 'lucide-react';
+import { useToast } from '@/components/ui/use-toast';
+import { BookAppointmentForm } from '@/components/BookAppointmentForm';
+
+interface Doctor {
+  id: string;
+  ime: string;
+  prezime: string;
+  specijalnost: string;
+  telefon: string;
+  email?: string;
+  grad: string;
+  lokacija: string;
+  prihvata_online?: boolean;
+  ocjena?: number;
+  broj_ocjena?: number;
+  opis?: string;
+  radno_vrijeme?: any;
+}
+
+interface Review {
+  id: string;
+  ocjena: number;
+  komentar?: string;
+  created_at: string;
+  user: {
+    ime?: string;
+    prezime?: string;
+  };
+}
+
+export default function DoctorProfile() {
+  const { id } = useParams<{ id: string }>();
+  const { user } = useAuth();
+  const { toast } = useToast();
+  const navigate = useNavigate();
+  const [doctor, setDoctor] = useState<Doctor | null>(null);
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showBooking, setShowBooking] = useState(false);
+  const [showReviewForm, setShowReviewForm] = useState(false);
+  const [newReview, setNewReview] = useState({
+    ocjena: 5,
+    komentar: ''
+  });
+
+  useEffect(() => {
+    if (id) {
+      fetchDoctor();
+      fetchReviews();
+    }
+  }, [id]);
+
+  const fetchDoctor = async () => {
+    if (!id) return;
+
+    const { data, error } = await supabase
+      .from('doktori')
+      .select('*')
+      .eq('id', id)
+      .single();
+
+    if (error) {
+      console.error('Error fetching doctor:', error);
+      navigate('/');
+    } else {
+      setDoctor(data);
+    }
+    setLoading(false);
+  };
+
+  const fetchReviews = async () => {
+    if (!id) return;
+
+    const { data } = await supabase
+      .from('ocjene')
+      .select(`
+        id,
+        ocjena,
+        komentar,
+        created_at,
+        profiles!ocjene_user_id_fkey (ime, prezime)
+      `)
+      .eq('doktor_id', id)
+      .order('created_at', { ascending: false });
+
+    setReviews(data?.map(review => ({
+      ...review,
+      user: review.profiles || {}
+    })) || []);
+  };
+
+  const handleSubmitReview = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!user || !doctor) return;
+
+    const { error } = await supabase
+      .from('ocjene')
+      .insert([{
+        user_id: user.id,
+        doktor_id: doctor.id,
+        ocjena: newReview.ocjena,
+        komentar: newReview.komentar
+      }]);
+
+    if (error) {
+      toast({
+        title: "Greška",
+        description: "Nije moguće poslati recenziju",
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Uspjeh",
+        description: "Recenzija je uspješno poslana"
+      });
+      setShowReviewForm(false);
+      setNewReview({ ocjena: 5, komentar: '' });
+      fetchReviews();
+      fetchDoctor(); // Refresh doctor data to update rating
+    }
+  };
+
+  const formatWorkingHours = (radnoVrijeme: any) => {
+    if (!radnoVrijeme) return "Radne sate molimo provjeriti telefonom";
+    
+    // Handle different formats of working hours data
+    if (typeof radnoVrijeme === 'string') {
+      return radnoVrijeme;
+    }
+    
+    return "Pon-Pet: 08:00-16:00"; // Default fallback
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8">
+          <div className="animate-pulse">
+            <div className="h-8 bg-muted rounded w-64 mb-8"></div>
+            <div className="grid md:grid-cols-3 gap-8">
+              <div className="md:col-span-2">
+                <div className="h-64 bg-muted rounded mb-6"></div>
+                <div className="h-48 bg-muted rounded"></div>
+              </div>
+              <div className="h-96 bg-muted rounded"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (!doctor) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Card className="max-w-md">
+          <CardContent className="text-center py-12">
+            <h2 className="text-2xl font-bold mb-2">Doktor nije pronađen</h2>
+            <p className="text-muted-foreground mb-6">
+              Doktor koji tražite ne postoji ili je uklonjen.
+            </p>
+            <Link to="/">
+              <Button variant="medical">Nazad na početnu</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background">
+      <div className="container mx-auto px-4 py-8">
+        <div className="flex items-center gap-4 mb-8">
+          <Button 
+            variant="ghost" 
+            onClick={() => navigate(-1)}
+            className="flex items-center gap-2"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Nazad
+          </Button>
+        </div>
+
+        <div className="grid md:grid-cols-3 gap-8">
+          <div className="md:col-span-2">
+            {/* Doctor Info Card */}
+            <Card className="mb-8 shadow-medium">
+              <CardHeader>
+                <div className="flex justify-between items-start">
+                  <div className="flex items-center gap-6">
+                    <div className="w-20 h-20 rounded-full bg-primary-light flex items-center justify-center text-primary font-bold text-2xl">
+                      {doctor.ime[0]}{doctor.prezime[0]}
+                    </div>
+                    <div>
+                      <CardTitle className="text-2xl">
+                        Dr. {doctor.ime} {doctor.prezime}
+                      </CardTitle>
+                      <p className="text-lg text-muted-foreground mb-2">{doctor.specijalnost}</p>
+                      <div className="flex items-center gap-4">
+                        {doctor.ocjena && (
+                          <div className="flex items-center gap-1">
+                            <Star className="w-5 h-5 fill-medical-warning text-medical-warning" />
+                            <span className="font-semibold">{doctor.ocjena}</span>
+                            <span className="text-muted-foreground">
+                              ({doctor.broj_ocjena} ocjena)
+                            </span>
+                          </div>
+                        )}
+                        <Badge variant={doctor.prihvata_online ? "default" : "outline"}>
+                          {doctor.prihvata_online ? "Online rezervacije" : "Samo telefon"}
+                        </Badge>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="grid md:grid-cols-2 gap-6">
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-lg">Kontakt informacije</h3>
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-3">
+                        <Phone className="w-5 h-5 text-primary" />
+                        <span>{doctor.telefon}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <MapPin className="w-5 h-5 text-primary" />
+                        <span>{doctor.lokacija}, {doctor.grad}</span>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <Clock className="w-5 h-5 text-primary" />
+                        <span>{formatWorkingHours(doctor.radno_vrijeme)}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="space-y-4">
+                    <h3 className="font-semibold text-lg">O doktoru</h3>
+                    <p className="text-muted-foreground">
+                      {doctor.opis || `Dr. ${doctor.ime} ${doctor.prezime} je iskusan ${doctor.specijalnost.toLowerCase()} sa dugogodišnjim iskustvom u pružanju kvalitetne zdravstvene njege.`}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Reviews Section */}
+            <Card className="shadow-medium">
+              <CardHeader>
+                <div className="flex justify-between items-center">
+                  <CardTitle className="flex items-center gap-2">
+                    <MessageSquare className="w-5 h-5" />
+                    Recenzije pacijenata
+                  </CardTitle>
+                  {user && (
+                    <Dialog open={showReviewForm} onOpenChange={setShowReviewForm}>
+                      <DialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <Award className="w-4 h-4 mr-2" />
+                          Ostavi recenziju
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent>
+                        <DialogHeader>
+                          <DialogTitle>Ostavi recenziju za Dr. {doctor.ime} {doctor.prezime}</DialogTitle>
+                        </DialogHeader>
+                        <form onSubmit={handleSubmitReview} className="space-y-4">
+                          <div>
+                            <Label>Ocjena</Label>
+                            <Select
+                              value={newReview.ocjena.toString()}
+                              onValueChange={(value) => setNewReview(prev => ({...prev, ocjena: parseInt(value)}))}
+                            >
+                              <SelectTrigger>
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="5">⭐⭐⭐⭐⭐ Odličan</SelectItem>
+                                <SelectItem value="4">⭐⭐⭐⭐ Vrlo dobar</SelectItem>
+                                <SelectItem value="3">⭐⭐⭐ Dobar</SelectItem>
+                                <SelectItem value="2">⭐⭐ Prosječan</SelectItem>
+                                <SelectItem value="1">⭐ Loš</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div>
+                            <Label htmlFor="komentar">Komentar (opcionalno)</Label>
+                            <Textarea
+                              id="komentar"
+                              placeholder="Podijelite vaše iskustvo..."
+                              value={newReview.komentar}
+                              onChange={(e) => setNewReview(prev => ({...prev, komentar: e.target.value}))}
+                              rows={4}
+                            />
+                          </div>
+                          <Button type="submit" variant="medical" className="w-full">
+                            Pošalji recenziju
+                          </Button>
+                        </form>
+                      </DialogContent>
+                    </Dialog>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                {reviews.length === 0 ? (
+                  <p className="text-center text-muted-foreground py-8">
+                    Nema još recenzija za ovog doktora
+                  </p>
+                ) : (
+                  <div className="space-y-6">
+                    {reviews.map((review) => (
+                      <div key={review.id} className="border-b border-border pb-4 last:border-b-0">
+                        <div className="flex justify-between items-start mb-2">
+                          <div>
+                            <div className="flex items-center gap-2 mb-1">
+                              <div className="flex items-center">
+                                {[...Array(5)].map((_, i) => (
+                                  <Star
+                                    key={i}
+                                    className={`w-4 h-4 ${
+                                      i < review.ocjena
+                                        ? 'fill-medical-warning text-medical-warning'
+                                        : 'text-muted-foreground'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <span className="font-medium">
+                                {review.user?.ime} {review.user?.prezime}
+                              </span>
+                            </div>
+                            <p className="text-sm text-muted-foreground">
+                              {new Date(review.created_at).toLocaleDateString('hr-HR')}
+                            </p>
+                          </div>
+                        </div>
+                        {review.komentar && (
+                          <p className="text-muted-foreground">{review.komentar}</p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Booking Sidebar */}
+          <div>
+            <Card className="sticky top-8 shadow-medium">
+              <CardHeader>
+                <CardTitle>Zakažite termin</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {doctor.prihvata_online ? (
+                  <>
+                    {user ? (
+                      <Dialog open={showBooking} onOpenChange={setShowBooking}>
+                        <DialogTrigger asChild>
+                          <Button variant="medical" className="w-full" size="lg">
+                            <Calendar className="w-5 h-5 mr-2" />
+                            Zakaži online
+                          </Button>
+                        </DialogTrigger>
+                        <DialogContent>
+                          <DialogHeader>
+                            <DialogTitle>
+                              Zakažite termin kod Dr. {doctor.ime} {doctor.prezime}
+                            </DialogTitle>
+                          </DialogHeader>
+                          <BookAppointmentForm
+                            doctorId={doctor.id}
+                            doctorName={`${doctor.ime} ${doctor.prezime}`}
+                            onSuccess={() => setShowBooking(false)}
+                          />
+                        </DialogContent>
+                      </Dialog>
+                    ) : (
+                      <Link to="/auth">
+                        <Button variant="medical" className="w-full" size="lg">
+                          <Calendar className="w-5 h-5 mr-2" />
+                          Prijavite se za rezervaciju
+                        </Button>
+                      </Link>
+                    )}
+                  </>
+                ) : (
+                  <div className="text-center py-4">
+                    <p className="text-muted-foreground mb-4">
+                      Ovaj doktor ne prima online rezervacije
+                    </p>
+                  </div>
+                )}
+                
+                <Button
+                  variant="medical-outline"
+                  className="w-full"
+                  size="lg"
+                  onClick={() => window.open(`tel:${doctor.telefon}`)}
+                >
+                  <Phone className="w-5 h-5 mr-2" />
+                  Pozovite {doctor.telefon}
+                </Button>
+
+                <div className="pt-4 border-t border-border">
+                  <h4 className="font-semibold mb-2">Radno vrijeme</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {formatWorkingHours(doctor.radno_vrijeme)}
+                  </p>
+                </div>
+
+                <div className="pt-4 border-t border-border">
+                  <h4 className="font-semibold mb-2">Lokacija</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {doctor.lokacija}
+                    <br />
+                    {doctor.grad}
+                  </p>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

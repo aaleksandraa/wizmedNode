@@ -4,7 +4,8 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MapPin, Clock, Star, Phone, Calendar } from "lucide-react";
+import { MapPin, Clock, Star, Phone, Calendar, Eye } from "lucide-react";
+import { Link } from "react-router-dom";
 import { BookAppointmentForm } from "./BookAppointmentForm";
 
 interface Doctor {
@@ -61,7 +62,13 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
             </div>
           </div>
           
-          <div className="flex gap-2">
+          <div className="flex gap-2 flex-wrap">
+            <Link to={`/doctor/${doctor.id}`}>
+              <Button variant="outline" size="sm" className="flex items-center gap-1">
+                <Eye className="w-4 h-4" />
+                Profil
+              </Button>
+            </Link>
             {doctor.acceptsOnline && (
               <Dialog open={showBooking} onOpenChange={setShowBooking}>
                 <DialogTrigger asChild>
@@ -100,7 +107,7 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
               onClick={() => window.open(`tel:${doctor.phone}`)}
             >
               <Phone className="w-4 h-4" />
-              {doctor.phone}
+              Pozovi
             </Button>
           </div>
         </div>

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -8,6 +9,25 @@ import { Heart, User, LogOut, Calendar, Menu, X } from 'lucide-react';
 
 export function Navbar() {
   const { user, signOut } = useAuth();
+  const [userRole, setUserRole] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (user) {
+      fetchUserRole();
+    }
+  }, [user]);
+
+  const fetchUserRole = async () => {
+    if (!user) return;
+    
+    const { data } = await supabase
+      .from('profiles')
+      .select('role')
+      .eq('user_id', user.id)
+      .single();
+    
+    setUserRole(data?.role || null);
+  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = async () => {
@@ -62,17 +82,19 @@ export function Navbar() {
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
                   <DropdownMenuItem asChild>
-                    <Link to="/profil" className="flex items-center">
-                      <User className="mr-2 h-4 w-4" />
-                      <span>Moj profil</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem asChild>
-                    <Link to="/termini" className="flex items-center">
+                    <Link to="/dashboard" className="flex items-center">
                       <Calendar className="mr-2 h-4 w-4" />
                       <span>Moji termini</span>
                     </Link>
                   </DropdownMenuItem>
+                  {userRole === 'admin' && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/admin" className="flex items-center">
+                        <User className="mr-2 h-4 w-4" />
+                        <span>Admin panel</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
                   <DropdownMenuItem onClick={handleSignOut}>
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Odjavi se</span>
@@ -132,19 +154,21 @@ export function Navbar() {
             {user ? (
               <div className="border-t border-border mt-3 pt-3">
                 <Link
-                  to="/profil"
-                  className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Moj profil
-                </Link>
-                <Link
-                  to="/termini"
+                  to="/dashboard"
                   className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                 >
                   Moji termini
                 </Link>
+                {userRole === 'admin' && (
+                  <Link
+                    to="/admin"
+                    className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Admin panel
+                  </Link>
+                )}
                 <button
                   onClick={handleSignOut}
                   className="block w-full text-left px-3 py-2 text-foreground hover:text-primary transition-colors"
