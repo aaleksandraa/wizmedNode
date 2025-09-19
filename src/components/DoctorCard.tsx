@@ -70,35 +70,42 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
               </Button>
             </Link>
             {doctor.acceptsOnline && (
-              <Dialog open={showBooking} onOpenChange={setShowBooking}>
-                <DialogTrigger asChild>
+              <>
+                {user ? (
+                  <Dialog open={showBooking} onOpenChange={setShowBooking}>
+                    <DialogTrigger asChild>
+                      <Button 
+                        variant="medical" 
+                        size="sm" 
+                        className="flex items-center gap-1"
+                      >
+                        <Calendar className="w-4 h-4" />
+                        Zakaži termin
+                      </Button>
+                    </DialogTrigger>
+                    <DialogContent>
+                      <DialogHeader>
+                        <DialogTitle>Zakažite termin kod {doctor.name}</DialogTitle>
+                      </DialogHeader>
+                      <BookAppointmentForm 
+                        doctorId={doctor.id} 
+                        doctorName={doctor.name}
+                        onSuccess={() => setShowBooking(false)}
+                      />
+                    </DialogContent>
+                  </Dialog>
+                ) : (
                   <Button 
                     variant="medical" 
                     size="sm" 
                     className="flex items-center gap-1"
-                    onClick={() => {
-                      if (!user) {
-                        window.location.href = '/auth';
-                        return;
-                      }
-                      setShowBooking(true);
-                    }}
+                    onClick={() => window.location.href = '/auth'}
                   >
                     <Calendar className="w-4 h-4" />
                     Zakaži termin
                   </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>Zakažite termin kod {doctor.name}</DialogTitle>
-                  </DialogHeader>
-                  <BookAppointmentForm 
-                    doctorId={doctor.id} 
-                    doctorName={doctor.name}
-                    onSuccess={() => setShowBooking(false)}
-                  />
-                </DialogContent>
-              </Dialog>
+                )}
+              </>
             )}
             <Button 
               variant="medical-outline" 
