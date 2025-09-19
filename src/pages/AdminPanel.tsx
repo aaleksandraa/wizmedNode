@@ -11,8 +11,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { useToast } from '@/components/ui/use-toast';
-import { Users, Calendar, UserPlus, Settings, Trash2, Edit, Phone, MapPin, Clock } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
+import { Users, Calendar, UserPlus, Settings, Trash2, Edit, Phone, MapPin, Clock, Building, Image, DollarSign } from 'lucide-react';
 import { format } from 'date-fns';
 
 interface Doctor {
@@ -27,6 +27,13 @@ interface Doctor {
   prihvata_online?: boolean;
   ocjena?: number;
   broj_ocjena?: number;
+  klinika_naziv?: string;
+  klinika_adresa?: string;
+  klinika_slike?: any;
+  radno_vrijeme?: any;
+  pauze?: any;
+  odmori?: any;
+  opis?: string;
 }
 
 interface Appointment {
@@ -72,7 +79,19 @@ export default function AdminPanel() {
     email: '',
     grad: '',
     lokacija: '',
-    prihvata_online: true
+    prihvata_online: true,
+    klinika_naziv: '',
+    klinika_adresa: '',
+    opis: '',
+    radno_vrijeme: {
+      ponedjeljak: { radi: true, od: '08:00', do: '16:00' },
+      utorak: { radi: true, od: '08:00', do: '16:00' },
+      srijeda: { radi: true, od: '08:00', do: '16:00' },
+      cetvrtak: { radi: true, od: '08:00', do: '16:00' },
+      petak: { radi: true, od: '08:00', do: '16:00' },
+      subota: { radi: false, od: '08:00', do: '16:00' },
+      nedjelja: { radi: false, od: '08:00', do: '16:00' }
+    }
   });
 
   useEffect(() => {
@@ -194,7 +213,19 @@ export default function AdminPanel() {
         email: '',
         grad: '',
         lokacija: '',
-        prihvata_online: true
+        prihvata_online: true,
+        klinika_naziv: '',
+        klinika_adresa: '',
+        opis: '',
+        radno_vrijeme: {
+          ponedjeljak: { radi: true, od: '08:00', do: '16:00' },
+          utorak: { radi: true, od: '08:00', do: '16:00' },
+          srijeda: { radi: true, od: '08:00', do: '16:00' },
+          cetvrtak: { radi: true, od: '08:00', do: '16:00' },
+          petak: { radi: true, od: '08:00', do: '16:00' },
+          subota: { radi: false, od: '08:00', do: '16:00' },
+          nedjelja: { radi: false, od: '08:00', do: '16:00' }
+        }
       });
       fetchDoctors();
     }

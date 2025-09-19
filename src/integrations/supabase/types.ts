@@ -17,14 +17,20 @@ export type Database = {
       doktori: {
         Row: {
           broj_ocjena: number | null
+          cjenovnik: Json | null
           created_at: string
           email: string | null
           grad: string
           id: string
           ime: string
+          klinika_adresa: string | null
+          klinika_naziv: string | null
+          klinika_slike: Json | null
           lokacija: string
           ocjena: number | null
+          odmori: Json | null
           opis: string | null
+          pauze: Json | null
           prezime: string
           prihvata_online: boolean | null
           radno_vrijeme: Json | null
@@ -32,17 +38,24 @@ export type Database = {
           specijalnost: string
           telefon: string
           updated_at: string
+          usluge: Json | null
         }
         Insert: {
           broj_ocjena?: number | null
+          cjenovnik?: Json | null
           created_at?: string
           email?: string | null
           grad: string
           id?: string
           ime: string
+          klinika_adresa?: string | null
+          klinika_naziv?: string | null
+          klinika_slike?: Json | null
           lokacija: string
           ocjena?: number | null
+          odmori?: Json | null
           opis?: string | null
+          pauze?: Json | null
           prezime: string
           prihvata_online?: boolean | null
           radno_vrijeme?: Json | null
@@ -50,17 +63,24 @@ export type Database = {
           specijalnost: string
           telefon: string
           updated_at?: string
+          usluge?: Json | null
         }
         Update: {
           broj_ocjena?: number | null
+          cjenovnik?: Json | null
           created_at?: string
           email?: string | null
           grad?: string
           id?: string
           ime?: string
+          klinika_adresa?: string | null
+          klinika_naziv?: string | null
+          klinika_slike?: Json | null
           lokacija?: string
           ocjena?: number | null
+          odmori?: Json | null
           opis?: string | null
+          pauze?: Json | null
           prezime?: string
           prihvata_online?: boolean | null
           radno_vrijeme?: Json | null
@@ -68,6 +88,7 @@ export type Database = {
           specijalnost?: string
           telefon?: string
           updated_at?: string
+          usluge?: Json | null
         }
         Relationships: []
       }
@@ -150,6 +171,7 @@ export type Database = {
       }
       termini: {
         Row: {
+          cijena: number | null
           created_at: string
           datum_vrijeme: string
           doktor_id: string
@@ -157,10 +179,13 @@ export type Database = {
           napomene: string | null
           razlog: string | null
           status: string | null
+          trajanje_minuti: number | null
           updated_at: string
           user_id: string
+          usluga_id: string | null
         }
         Insert: {
+          cijena?: number | null
           created_at?: string
           datum_vrijeme: string
           doktor_id: string
@@ -168,10 +193,13 @@ export type Database = {
           napomene?: string | null
           razlog?: string | null
           status?: string | null
+          trajanje_minuti?: number | null
           updated_at?: string
           user_id: string
+          usluga_id?: string | null
         }
         Update: {
+          cijena?: number | null
           created_at?: string
           datum_vrijeme?: string
           doktor_id?: string
@@ -179,12 +207,65 @@ export type Database = {
           napomene?: string | null
           razlog?: string | null
           status?: string | null
+          trajanje_minuti?: number | null
           updated_at?: string
           user_id?: string
+          usluga_id?: string | null
         }
         Relationships: [
           {
             foreignKeyName: "termini_doktor_id_fkey"
+            columns: ["doktor_id"]
+            isOneToOne: false
+            referencedRelation: "doktori"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "termini_usluga_id_fkey"
+            columns: ["usluga_id"]
+            isOneToOne: false
+            referencedRelation: "usluge"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      usluge: {
+        Row: {
+          aktivan: boolean | null
+          cijena: number
+          created_at: string | null
+          doktor_id: string | null
+          id: string
+          naziv: string
+          opis: string | null
+          trajanje_minuti: number
+          updated_at: string | null
+        }
+        Insert: {
+          aktivan?: boolean | null
+          cijena: number
+          created_at?: string | null
+          doktor_id?: string | null
+          id?: string
+          naziv: string
+          opis?: string | null
+          trajanje_minuti?: number
+          updated_at?: string | null
+        }
+        Update: {
+          aktivan?: boolean | null
+          cijena?: number
+          created_at?: string | null
+          doktor_id?: string | null
+          id?: string
+          naziv?: string
+          opis?: string | null
+          trajanje_minuti?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "usluge_doktor_id_fkey"
             columns: ["doktor_id"]
             isOneToOne: false
             referencedRelation: "doktori"

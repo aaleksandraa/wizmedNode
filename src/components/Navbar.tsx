@@ -81,19 +81,37 @@ export function Navbar() {
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  <DropdownMenuItem asChild>
-                    <Link to="/dashboard" className="flex items-center">
-                      <Calendar className="mr-2 h-4 w-4" />
-                      <span>Moji termini</span>
-                    </Link>
-                  </DropdownMenuItem>
-                  {userRole === 'admin' && (
+                  {userRole === 'patient' && (
                     <DropdownMenuItem asChild>
-                      <Link to="/admin" className="flex items-center">
-                        <User className="mr-2 h-4 w-4" />
-                        <span>Admin panel</span>
+                      <Link to="/dashboard" className="flex items-center">
+                        <Calendar className="mr-2 h-4 w-4" />
+                        <span>Moji termini</span>
                       </Link>
                     </DropdownMenuItem>
+                  )}
+                  {userRole === 'doctor' && (
+                    <DropdownMenuItem asChild>
+                      <Link to="/doctor-dashboard" className="flex items-center">
+                        <Calendar className="mr-2 h-4 w-4" />
+                        <span>Dashboard</span>
+                      </Link>
+                    </DropdownMenuItem>
+                  )}
+                  {userRole === 'admin' && (
+                    <>
+                      <DropdownMenuItem asChild>
+                        <Link to="/dashboard" className="flex items-center">
+                          <Calendar className="mr-2 h-4 w-4" />
+                          <span>Dashboard</span>
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem asChild>
+                        <Link to="/admin" className="flex items-center">
+                          <User className="mr-2 h-4 w-4" />
+                          <span>Admin panel</span>
+                        </Link>
+                      </DropdownMenuItem>
+                    </>
                   )}
                   <DropdownMenuItem onClick={handleSignOut}>
                     <LogOut className="mr-2 h-4 w-4" />
@@ -153,21 +171,41 @@ export function Navbar() {
             
             {user ? (
               <div className="border-t border-border mt-3 pt-3">
-                <Link
-                  to="/dashboard"
-                  className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                  onClick={() => setMobileMenuOpen(false)}
-                >
-                  Moji termini
-                </Link>
-                {userRole === 'admin' && (
+                {userRole === 'patient' && (
                   <Link
-                    to="/admin"
+                    to="/dashboard"
                     className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
                     onClick={() => setMobileMenuOpen(false)}
                   >
-                    Admin panel
+                    Moji termini
                   </Link>
+                )}
+                {userRole === 'doctor' && (
+                  <Link
+                    to="/doctor-dashboard"
+                    className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    Dashboard
+                  </Link>
+                )}
+                {userRole === 'admin' && (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Dashboard
+                    </Link>
+                    <Link
+                      to="/admin"
+                      className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
+                      onClick={() => setMobileMenuOpen(false)}
+                    >
+                      Admin panel
+                    </Link>
+                  </>
                 )}
                 <button
                   onClick={handleSignOut}
