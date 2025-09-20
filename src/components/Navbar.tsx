@@ -12,10 +12,10 @@ export function Navbar() {
   const [userRole, setUserRole] = useState<string | null>(null);
 
   useEffect(() => {
-    if (user) {
+    if (user && !userRole) {
       fetchUserRole();
     }
-  }, [user]);
+  }, [user, userRole]);
 
   const fetchUserRole = async () => {
     if (!user) return;
