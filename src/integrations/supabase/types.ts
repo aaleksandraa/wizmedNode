@@ -24,6 +24,7 @@ export type Database = {
           id: string
           ime: string
           klinika_adresa: string | null
+          klinika_id: string | null
           klinika_naziv: string | null
           klinika_slike: Json | null
           lokacija: string
@@ -36,6 +37,7 @@ export type Database = {
           radno_vrijeme: Json | null
           slika_url: string | null
           specijalnost: string
+          specijalnost_id: string | null
           telefon: string
           updated_at: string
           usluge: Json | null
@@ -49,6 +51,7 @@ export type Database = {
           id?: string
           ime: string
           klinika_adresa?: string | null
+          klinika_id?: string | null
           klinika_naziv?: string | null
           klinika_slike?: Json | null
           lokacija: string
@@ -61,6 +64,7 @@ export type Database = {
           radno_vrijeme?: Json | null
           slika_url?: string | null
           specijalnost: string
+          specijalnost_id?: string | null
           telefon: string
           updated_at?: string
           usluge?: Json | null
@@ -74,6 +78,7 @@ export type Database = {
           id?: string
           ime?: string
           klinika_adresa?: string | null
+          klinika_id?: string | null
           klinika_naziv?: string | null
           klinika_slike?: Json | null
           lokacija?: string
@@ -86,9 +91,73 @@ export type Database = {
           radno_vrijeme?: Json | null
           slika_url?: string | null
           specijalnost?: string
+          specijalnost_id?: string | null
           telefon?: string
           updated_at?: string
           usluge?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "doktori_klinika_id_fkey"
+            columns: ["klinika_id"]
+            isOneToOne: false
+            referencedRelation: "klinike"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "doktori_specijalnost_id_fkey"
+            columns: ["specijalnost_id"]
+            isOneToOne: false
+            referencedRelation: "specijalnosti"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      klinike: {
+        Row: {
+          adresa: string
+          aktivan: boolean | null
+          created_at: string | null
+          email: string | null
+          grad: string
+          id: string
+          naziv: string
+          opis: string | null
+          radno_vrijeme: Json | null
+          slike: Json | null
+          telefon: string
+          updated_at: string | null
+          website: string | null
+        }
+        Insert: {
+          adresa: string
+          aktivan?: boolean | null
+          created_at?: string | null
+          email?: string | null
+          grad: string
+          id?: string
+          naziv: string
+          opis?: string | null
+          radno_vrijeme?: Json | null
+          slike?: Json | null
+          telefon: string
+          updated_at?: string | null
+          website?: string | null
+        }
+        Update: {
+          adresa?: string
+          aktivan?: boolean | null
+          created_at?: string | null
+          email?: string | null
+          grad?: string
+          id?: string
+          naziv?: string
+          opis?: string | null
+          radno_vrijeme?: Json | null
+          slike?: Json | null
+          telefon?: string
+          updated_at?: string | null
+          website?: string | null
         }
         Relationships: []
       }
@@ -168,6 +237,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      specijalnosti: {
+        Row: {
+          aktivan: boolean | null
+          created_at: string | null
+          id: string
+          naziv: string
+          opis: string | null
+          parent_id: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          aktivan?: boolean | null
+          created_at?: string | null
+          id?: string
+          naziv: string
+          opis?: string | null
+          parent_id?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          aktivan?: boolean | null
+          created_at?: string | null
+          id?: string
+          naziv?: string
+          opis?: string | null
+          parent_id?: string | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "specijalnosti_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "specijalnosti"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       termini: {
         Row: {
@@ -278,6 +385,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      create_doctor_auth_account: {
+        Args: {
+          doctor_email: string
+          doctor_ime: string
+          doctor_password: string
+          doctor_prezime: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

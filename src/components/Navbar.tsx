@@ -63,10 +63,10 @@ export function Navbar() {
               Početna
             </Link>
             <Link 
-              to="/doktori" 
+              to="/klinike" 
               className="text-foreground hover:text-primary transition-colors font-medium"
             >
-              Doktori
+              Klinike
             </Link>
             <Link 
               to="/specijalnosti" 
