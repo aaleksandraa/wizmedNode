@@ -20,13 +20,22 @@ export function Navbar() {
   const fetchUserRole = async () => {
     if (!user) return;
     
-    const { data } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('user_id', user.id)
-      .single();
-    
-    setUserRole(data?.role || null);
+    try {
+      const { data, error } = await supabase
+        .from('profiles')
+        .select('role')
+        .eq('user_id', user.id)
+        .single();
+      
+      if (error) {
+        console.error('Error fetching user role:', error);
+        return;
+      }
+      
+      setUserRole(data?.role || null);
+    } catch (error) {
+      console.error('Error in fetchUserRole:', error);
+    }
   };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
