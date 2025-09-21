@@ -11,6 +11,7 @@ import AdminPanel from "./pages/AdminPanel";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import DoctorProfile from "./pages/DoctorProfile";
 import Clinics from "./pages/Clinics";
+import ClinicProfile from "./pages/ClinicProfile";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
             <Route path="/klinike" element={<Clinics />} />
+            <Route path="/klinika/:id" element={<ClinicProfile />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
             <Route path="/admin" element={<AdminPanel />} />

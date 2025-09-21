@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
@@ -25,6 +26,7 @@ interface ClinicCardProps {
 }
 
 export function ClinicCard({ clinic }: ClinicCardProps) {
+  const navigate = useNavigate();
   const [showBooking, setShowBooking] = useState(false);
 
   return (
@@ -116,64 +118,12 @@ export function ClinicCard({ clinic }: ClinicCardProps) {
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" className="flex-1">
-                Više informacija
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>{clinic.naziv}</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4">
-                {clinic.opis && (
-                  <div>
-                    <h4 className="font-medium mb-2">O klinici</h4>
-                    <p className="text-muted-foreground">{clinic.opis}</p>
-                  </div>
-                )}
-                
-                {clinic.doktori && clinic.doktori.length > 0 && (
-                  <div>
-                    <h4 className="font-medium mb-2">Naši doktori</h4>
-                    <div className="grid gap-2">
-                      {clinic.doktori.map(doctor => (
-                        <div key={doctor.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                          <div>
-                            <p className="font-medium">Dr. {doctor.ime} {doctor.prezime}</p>
-                            <p className="text-sm text-muted-foreground">{doctor.specijalnost}</p>
-                          </div>
-                          <Button size="sm" variant="outline">
-                            Rezerviši
-                          </Button>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                )}
+          <Button variant="outline" className="flex-1" onClick={() => navigate(`/klinika/${clinic.id}`)}>
+            Više informacija
+          </Button>
 
-                {clinic.slike && clinic.slike.length > 1 && (
-                  <div>
-                    <h4 className="font-medium mb-2">Galerija</h4>
-                    <div className="grid grid-cols-2 gap-2">
-                      {clinic.slike.slice(1).map((slika, index) => (
-                        <img 
-                          key={index}
-                          src={slika} 
-                          alt={`${clinic.naziv} ${index + 1}`}
-                          className="w-full h-32 object-cover rounded-lg"
-                        />
-                      ))}
-                    </div>
-                  </div>
-                )}
-              </div>
-            </DialogContent>
-          </Dialog>
-
-          <Button variant="medical" className="flex-1" disabled>
-            Rezerviši termin (uskoro)
+          <Button variant="medical" className="flex-1" onClick={() => navigate(`/klinika/${clinic.id}`)}>
+            Rezerviši termin
           </Button>
         </div>
       </div>

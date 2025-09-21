@@ -7,8 +7,9 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { Plus, Edit, Trash2, Users, Building2, Stethoscope, MapPin } from 'lucide-react';
+import { Plus, Edit, Trash2, Users, Building2, Stethoscope, MapPin, Upload, Clock } from 'lucide-react';
 
 interface Doctor {
   id: string;
@@ -20,6 +21,9 @@ interface Doctor {
   opis?: string;
   klinika_id?: string;
   specijalnost_id?: string;
+  slika_url?: string;
+  grad: string;
+  lokacija: string;
 }
 
 interface Clinic {
@@ -33,6 +37,7 @@ interface Clinic {
   website?: string;
   slike: any[];
   radno_vrijeme: any;
+  aktivan: boolean;
 }
 
 interface Specialty {
@@ -51,6 +56,9 @@ export default function AdminPanel() {
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
   const [loading, setLoading] = useState(true);
+  const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
+  const [editingClinic, setEditingClinic] = useState<Clinic | null>(null);
+  const [editingSpecialty, setEditingSpecialty] = useState<Specialty | null>(null);
   
   // Form states
   const [doctorForm, setDoctorForm] = useState({
@@ -62,7 +70,9 @@ export default function AdminPanel() {
     specijalnost: '',
     specijalnost_id: '',
     klinika_id: '',
-    opis: ''
+    opis: '',
+    grad: '',
+    lokacija: ''
   });
   
   const [clinicForm, setClinicForm] = useState({
@@ -72,7 +82,16 @@ export default function AdminPanel() {
     grad: '',
     telefon: '',
     email: '',
-    website: ''
+    website: '',
+    radno_vrijeme: {
+      ponedeljak: { open: '08:00', close: '20:00', closed: false },
+      utorak: { open: '08:00', close: '20:00', closed: false },
+      sreda: { open: '08:00', close: '20:00', closed: false },
+      četvrtak: { open: '08:00', close: '20:00', closed: false },
+      petak: { open: '08:00', close: '20:00', closed: false },
+      subota: { open: '09:00', close: '15:00', closed: false },
+      nedelja: { open: '09:00', close: '15:00', closed: true }
+    }
   });
   
   const [specialtyForm, setSpecialtyForm] = useState({
@@ -80,6 +99,8 @@ export default function AdminPanel() {
     parent_id: '',
     opis: ''
   });
+
+  const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
     fetchData();
@@ -96,7 +117,6 @@ export default function AdminPanel() {
       if (doctorsRes.data) setDoctors(doctorsRes.data);
       if (clinicsRes.data) setClinics(clinicsRes.data as any[]);
       if (specialtiesRes.data) {
-        // Organize specialties in hierarchy
         const organized = organizeSpecialties(specialtiesRes.data);
         setSpecialties(organized);
       }
@@ -129,23 +149,34 @@ export default function AdminPanel() {
     return roots;
   };
 
+  const uploadImage = async (file: File, bucket: string) => {
+    const fileExt = file.name.split('.').pop();
+    const fileName = `${Date.now()}.${fileExt}`;
+    const filePath = `${fileName}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(bucket)
+      .upload(filePath, file);
+
+    if (uploadError) throw uploadError;
+
+    const { data } = supabase.storage
+      .from(bucket)
+      .getPublicUrl(filePath);
+
+    return data.publicUrl;
+  };
+
   const handleCreateDoctor = async (e: React.FormEvent) => {
     e.preventDefault();
     
     try {
-      const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-doctor-account`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Authorization': `Bearer ${(await supabase.auth.getSession()).data.session?.access_token}`
-        },
-        body: JSON.stringify(doctorForm)
+      const { data: result, error: functionError } = await supabase.functions.invoke('create-doctor-account', {
+        body: doctorForm
       });
 
-      const result = await response.json();
-
-      if (result.error) {
-        throw new Error(result.error);
+      if (functionError) {
+        throw new Error(functionError.message || 'Error creating doctor account');
       }
 
       toast({
@@ -155,9 +186,77 @@ export default function AdminPanel() {
 
       setDoctorForm({
         ime: '', prezime: '', email: '', password: '', telefon: '', 
-        specijalnost: '', specijalnost_id: '', klinika_id: '', opis: ''
+        specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
+        grad: '', lokacija: ''
       });
       
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleUpdateDoctor = async () => {
+    if (!editingDoctor) return;
+    
+    try {
+      const { error } = await supabase
+        .from('doktori')
+        .update({
+          ime: doctorForm.ime,
+          prezime: doctorForm.prezime,
+          email: doctorForm.email,
+          telefon: doctorForm.telefon,
+          specijalnost: doctorForm.specijalnost,
+          specijalnost_id: doctorForm.specijalnost_id || null,
+          klinika_id: doctorForm.klinika_id || null,
+          opis: doctorForm.opis,
+          grad: doctorForm.grad,
+          lokacija: doctorForm.lokacija
+        })
+        .eq('id', editingDoctor.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Doktor je uspješno ažuriran"
+      });
+
+      setEditingDoctor(null);
+      setDoctorForm({
+        ime: '', prezime: '', email: '', password: '', telefon: '', 
+        specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
+        grad: '', lokacija: ''
+      });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteDoctor = async (doctorId: string) => {
+    try {
+      const { error } = await supabase
+        .from('doktori')
+        .delete()
+        .eq('id', doctorId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Doktor je uspješno obrisan"
+      });
+
       fetchData();
     } catch (error: any) {
       toast({
@@ -174,7 +273,10 @@ export default function AdminPanel() {
     try {
       const { error } = await supabase
         .from('klinike')
-        .insert([clinicForm]);
+        .insert([{
+          ...clinicForm,
+          radno_vrijeme: clinicForm.radno_vrijeme
+        }]);
 
       if (error) throw error;
 
@@ -184,7 +286,16 @@ export default function AdminPanel() {
       });
 
       setClinicForm({
-        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: ''
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+        radno_vrijeme: {
+          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+          utorak: { open: '08:00', close: '20:00', closed: false },
+          sreda: { open: '08:00', close: '20:00', closed: false },
+          četvrtak: { open: '08:00', close: '20:00', closed: false },
+          petak: { open: '08:00', close: '20:00', closed: false },
+          subota: { open: '09:00', close: '15:00', closed: false },
+          nedelja: { open: '09:00', close: '15:00', closed: true }
+        }
       });
       
       fetchData();
@@ -195,6 +306,162 @@ export default function AdminPanel() {
         variant: "destructive"
       });
     }
+  };
+
+  const handleUpdateClinic = async () => {
+    if (!editingClinic) return;
+    
+    try {
+      const { error } = await supabase
+        .from('klinike')
+        .update({
+          naziv: clinicForm.naziv,
+          opis: clinicForm.opis,
+          adresa: clinicForm.adresa,
+          grad: clinicForm.grad,
+          telefon: clinicForm.telefon,
+          email: clinicForm.email,
+          website: clinicForm.website,
+          radno_vrijeme: clinicForm.radno_vrijeme
+        })
+        .eq('id', editingClinic.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Klinika je uspješno ažurirana"
+      });
+
+      setEditingClinic(null);
+      setClinicForm({
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+        radno_vrijeme: {
+          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+          utorak: { open: '08:00', close: '20:00', closed: false },
+          sreda: { open: '08:00', close: '20:00', closed: false },
+          četvrtak: { open: '08:00', close: '20:00', closed: false },
+          petak: { open: '08:00', close: '20:00', closed: false },
+          subota: { open: '09:00', close: '15:00', closed: false },
+          nedelja: { open: '09:00', close: '15:00', closed: true }
+        }
+      });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteClinic = async (clinicId: string) => {
+    try {
+      const { error } = await supabase
+        .from('klinike')
+        .delete()
+        .eq('id', clinicId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Klinika je uspješno obrisana"
+      });
+
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleImageUpload = async (files: FileList, clinicId: string) => {
+    if (!files.length) return;
+
+    setUploadingImages(true);
+    try {
+      const uploadPromises = Array.from(files).map(file => 
+        uploadImage(file, 'clinic-images')
+      );
+      
+      const imageUrls = await Promise.all(uploadPromises);
+      
+      // Get current clinic images
+      const { data: clinic } = await supabase
+        .from('klinike')
+        .select('slike')
+        .eq('id', clinicId)
+        .single();
+
+      const currentImages = Array.isArray(clinic?.slike) ? clinic.slike : [];
+      const newImages = [...currentImages, ...imageUrls];
+
+      const { error } = await supabase
+        .from('klinike')
+        .update({ slike: newImages })
+        .eq('id', clinicId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Slike su uspješno dodane"
+      });
+
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    } finally {
+      setUploadingImages(false);
+    }
+  };
+
+  const startEditDoctor = (doctor: Doctor) => {
+    setEditingDoctor(doctor);
+    setDoctorForm({
+      ime: doctor.ime,
+      prezime: doctor.prezime,
+      email: doctor.email || '',
+      password: '',
+      telefon: doctor.telefon,
+      specijalnost: doctor.specijalnost,
+      specijalnost_id: doctor.specijalnost_id || '',
+      klinika_id: doctor.klinika_id || '',
+      opis: doctor.opis || '',
+      grad: doctor.grad,
+      lokacija: doctor.lokacija
+    });
+  };
+
+  const startEditClinic = (clinic: Clinic) => {
+    setEditingClinic(clinic);
+    setClinicForm({
+      naziv: clinic.naziv,
+      opis: clinic.opis || '',
+      adresa: clinic.adresa,
+      grad: clinic.grad,
+      telefon: clinic.telefon,
+      email: clinic.email || '',
+      website: clinic.website || '',
+      radno_vrijeme: clinic.radno_vrijeme || {
+        ponedeljak: { open: '08:00', close: '20:00', closed: false },
+        utorak: { open: '08:00', close: '20:00', closed: false },
+        sreda: { open: '08:00', close: '20:00', closed: false },
+        četvrtak: { open: '08:00', close: '20:00', closed: false },
+        petak: { open: '08:00', close: '20:00', closed: false },
+        subota: { open: '09:00', close: '15:00', closed: false },
+        nedelja: { open: '09:00', close: '15:00', closed: true }
+      }
+    });
   };
 
   const handleCreateSpecialty = async (e: React.FormEvent) => {
@@ -238,6 +505,37 @@ export default function AdminPanel() {
     return result;
   };
 
+  const renderWorkingHours = (radno_vrijeme: any) => {
+    if (!radno_vrijeme) return null;
+
+    const days = ['ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota', 'nedelja'];
+    const dayNames = {
+      ponedeljak: 'Pon',
+      utorak: 'Uto', 
+      sreda: 'Sre',
+      četvrtak: 'Čet',
+      petak: 'Pet',
+      subota: 'Sub',
+      nedelja: 'Ned'
+    };
+
+    return (
+      <div className="grid grid-cols-7 gap-1 text-xs">
+        {days.map(day => {
+          const hours = radno_vrijeme[day];
+          return (
+            <div key={day} className="text-center">
+              <div className="font-medium">{dayNames[day as keyof typeof dayNames]}</div>
+              <div className="text-muted-foreground">
+                {hours?.closed ? 'Zatvoreno' : `${hours?.open}-${hours?.close}`}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
   if (loading) {
     return <div className="flex items-center justify-center min-h-screen">
       <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
@@ -253,7 +551,7 @@ export default function AdminPanel() {
         </div>
 
         <Tabs defaultValue="doctors" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-3">
             <TabsTrigger value="doctors" className="flex items-center gap-2">
               <Stethoscope className="h-4 w-4" />
               Doktori
@@ -266,20 +564,16 @@ export default function AdminPanel() {
               <MapPin className="h-4 w-4" />
               Specijalnosti
             </TabsTrigger>
-            <TabsTrigger value="appointments" className="flex items-center gap-2">
-              <Users className="h-4 w-4" />
-              Termini
-            </TabsTrigger>
           </TabsList>
 
           <TabsContent value="doctors" className="space-y-6">
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Plus className="h-5 w-5" />
-                Dodaj novog doktora
+                {editingDoctor ? 'Uredi doktora' : 'Dodaj novog doktora'}
               </h2>
               
-              <form onSubmit={handleCreateDoctor} className="space-y-4">
+              <form onSubmit={editingDoctor ? (e) => { e.preventDefault(); handleUpdateDoctor(); } : handleCreateDoctor} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Input
                     placeholder="Ime"
@@ -300,17 +594,31 @@ export default function AdminPanel() {
                     onChange={(e) => setDoctorForm({ ...doctorForm, email: e.target.value })}
                     required
                   />
-                  <Input
-                    type="password"
-                    placeholder="Lozinka"
-                    value={doctorForm.password}
-                    onChange={(e) => setDoctorForm({ ...doctorForm, password: e.target.value })}
-                    required
-                  />
+                  {!editingDoctor && (
+                    <Input
+                      type="password"
+                      placeholder="Lozinka"
+                      value={doctorForm.password}
+                      onChange={(e) => setDoctorForm({ ...doctorForm, password: e.target.value })}
+                      required
+                    />
+                  )}
                   <Input
                     placeholder="Telefon"
                     value={doctorForm.telefon}
                     onChange={(e) => setDoctorForm({ ...doctorForm, telefon: e.target.value })}
+                    required
+                  />
+                  <Input
+                    placeholder="Grad"
+                    value={doctorForm.grad}
+                    onChange={(e) => setDoctorForm({ ...doctorForm, grad: e.target.value })}
+                    required
+                  />
+                  <Input
+                    placeholder="Lokacija"
+                    value={doctorForm.lokacija}
+                    onChange={(e) => setDoctorForm({ ...doctorForm, lokacija: e.target.value })}
                     required
                   />
                   <Select value={doctorForm.specijalnost_id} onValueChange={(value) => {
@@ -359,9 +667,23 @@ export default function AdminPanel() {
                   value={doctorForm.opis}
                   onChange={(e) => setDoctorForm({ ...doctorForm, opis: e.target.value })}
                 />
-                <Button type="submit" variant="medical">
-                  Kreiraj doktora
-                </Button>
+                <div className="flex gap-2">
+                  <Button type="submit" variant="medical">
+                    {editingDoctor ? 'Ažuriraj doktora' : 'Kreiraj doktora'}
+                  </Button>
+                  {editingDoctor && (
+                    <Button type="button" variant="outline" onClick={() => {
+                      setEditingDoctor(null);
+                      setDoctorForm({
+                        ime: '', prezime: '', email: '', password: '', telefon: '', 
+                        specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
+                        grad: '', lokacija: ''
+                      });
+                    }}>
+                      Otkaži
+                    </Button>
+                  )}
+                </div>
               </form>
             </Card>
 
@@ -373,12 +695,13 @@ export default function AdminPanel() {
                     <div>
                       <p className="font-medium">Dr. {doctor.ime} {doctor.prezime}</p>
                       <p className="text-sm text-muted-foreground">{doctor.specijalnost} • {doctor.email}</p>
+                      <p className="text-xs text-muted-foreground">{doctor.grad}, {doctor.lokacija}</p>
                     </div>
                     <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
+                      <Button variant="outline" size="sm" onClick={() => startEditDoctor(doctor)}>
                         <Edit className="h-4 w-4" />
                       </Button>
-                      <Button variant="destructive" size="sm">
+                      <Button variant="destructive" size="sm" onClick={() => handleDeleteDoctor(doctor.id)}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </div>
@@ -392,10 +715,10 @@ export default function AdminPanel() {
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Plus className="h-5 w-5" />
-                Dodaj novu kliniku
+                {editingClinic ? 'Uredi kliniku' : 'Dodaj novu kliniku'}
               </h2>
               
-              <form onSubmit={handleCreateClinic} className="space-y-4">
+              <form onSubmit={editingClinic ? (e) => { e.preventDefault(); handleUpdateClinic(); } : handleCreateClinic} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Input
                     placeholder="Naziv klinike"
@@ -438,29 +761,147 @@ export default function AdminPanel() {
                   value={clinicForm.opis}
                   onChange={(e) => setClinicForm({ ...clinicForm, opis: e.target.value })}
                 />
-                <Button type="submit" variant="medical">
-                  Kreiraj kliniku
-                </Button>
+                
+                {/* Working Hours */}
+                <div className="space-y-3">
+                  <h4 className="font-medium flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Radno vrijeme
+                  </h4>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-7 gap-4">
+                    {Object.entries(clinicForm.radno_vrijeme).map(([day, hours]) => (
+                      <div key={day} className="space-y-2">
+                        <label className="text-sm font-medium capitalize">{day}</label>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={!hours.closed}
+                              onChange={(e) => setClinicForm({
+                                ...clinicForm,
+                                radno_vrijeme: {
+                                  ...clinicForm.radno_vrijeme,
+                                  [day]: { ...hours, closed: !e.target.checked }
+                                }
+                              })}
+                            />
+                            <span className="text-xs">Otvoreno</span>
+                          </div>
+                          {!hours.closed && (
+                            <>
+                              <Input
+                                type="time"
+                                value={hours.open}
+                                onChange={(e) => setClinicForm({
+                                  ...clinicForm,
+                                  radno_vrijeme: {
+                                    ...clinicForm.radno_vrijeme,
+                                    [day]: { ...hours, open: e.target.value }
+                                  }
+                                })}
+                                className="text-xs"
+                              />
+                              <Input
+                                type="time"
+                                value={hours.close}
+                                onChange={(e) => setClinicForm({
+                                  ...clinicForm,
+                                  radno_vrijeme: {
+                                    ...clinicForm.radno_vrijeme,
+                                    [day]: { ...hours, close: e.target.value }
+                                  }
+                                })}
+                                className="text-xs"
+                              />
+                            </>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button type="submit" variant="medical">
+                    {editingClinic ? 'Ažuriraj kliniku' : 'Kreiraj kliniku'}
+                  </Button>
+                  {editingClinic && (
+                    <Button type="button" variant="outline" onClick={() => {
+                      setEditingClinic(null);
+                      setClinicForm({
+                        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+                        radno_vrijeme: {
+                          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+                          utorak: { open: '08:00', close: '20:00', closed: false },
+                          sreda: { open: '08:00', close: '20:00', closed: false },
+                          četvrtak: { open: '08:00', close: '20:00', closed: false },
+                          petak: { open: '08:00', close: '20:00', closed: false },
+                          subota: { open: '09:00', close: '15:00', closed: false },
+                          nedelja: { open: '09:00', close: '15:00', closed: true }
+                        }
+                      });
+                    }}>
+                      Otkaži
+                    </Button>
+                  )}
+                </div>
               </form>
             </Card>
 
             <Card className="p-6">
               <h3 className="text-lg font-semibold mb-4">Postojeće klinike</h3>
-              <div className="space-y-2">
+              <div className="space-y-4">
                 {clinics.map(clinic => (
-                  <div key={clinic.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
-                    <div>
-                      <p className="font-medium">{clinic.naziv}</p>
-                      <p className="text-sm text-muted-foreground">{clinic.adresa}, {clinic.grad}</p>
+                  <div key={clinic.id} className="p-4 bg-muted rounded-lg">
+                    <div className="flex items-start justify-between mb-3">
+                      <div>
+                        <p className="font-medium">{clinic.naziv}</p>
+                        <p className="text-sm text-muted-foreground">{clinic.adresa}, {clinic.grad}</p>
+                        <p className="text-xs text-muted-foreground">{clinic.telefon} • {clinic.email}</p>
+                      </div>
+                      <div className="flex gap-2">
+                        <Dialog>
+                          <DialogTrigger asChild>
+                            <Button variant="outline" size="sm">
+                              <Upload className="h-4 w-4" />
+                            </Button>
+                          </DialogTrigger>
+                          <DialogContent>
+                            <DialogHeader>
+                              <DialogTitle>Dodaj slike za {clinic.naziv}</DialogTitle>
+                            </DialogHeader>
+                            <div className="space-y-4">
+                              <Input
+                                type="file"
+                                multiple
+                                accept="image/*"
+                                onChange={(e) => e.target.files && handleImageUpload(e.target.files, clinic.id)}
+                                disabled={uploadingImages}
+                              />
+                              {clinic.slike && clinic.slike.length > 0 && (
+                                <div className="grid grid-cols-3 gap-2">
+                                  {clinic.slike.map((img, idx) => (
+                                    <img key={idx} src={img} alt={`${clinic.naziv} ${idx + 1}`} className="w-full h-20 object-cover rounded" />
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          </DialogContent>
+                        </Dialog>
+                        <Button variant="outline" size="sm" onClick={() => startEditClinic(clinic)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={() => handleDeleteClinic(clinic.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </div>
-                    <div className="flex gap-2">
-                      <Button variant="outline" size="sm">
-                        <Edit className="h-4 w-4" />
-                      </Button>
-                      <Button variant="destructive" size="sm">
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    {clinic.radno_vrijeme && (
+                      <div className="mt-3">
+                        <p className="text-xs font-medium mb-2">Radno vrijeme:</p>
+                        {renderWorkingHours(clinic.radno_vrijeme)}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -483,12 +924,13 @@ export default function AdminPanel() {
                     required
                   />
                   <Select value={specialtyForm.parent_id} onValueChange={(value) => 
-                    setSpecialtyForm({ ...specialtyForm, parent_id: value })
+                    setSpecialtyForm({ ...specialtyForm, parent_id: value === "none" ? "" : value })
                   }>
                     <SelectTrigger>
                       <SelectValue placeholder="Glavna kategorija (opcionalno)" />
                     </SelectTrigger>
                     <SelectContent>
+                      <SelectItem value="none">Glavna kategorija</SelectItem>
                       {specialties.map(category => (
                         <SelectItem key={category.id} value={category.id}>
                           {category.naziv}
@@ -546,13 +988,6 @@ export default function AdminPanel() {
                   </div>
                 ))}
               </div>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="appointments">
-            <Card className="p-6">
-              <h2 className="text-xl font-semibold mb-4">Upravljanje terminima</h2>
-              <p>Ovdje možete upravljati terminima...</p>
             </Card>
           </TabsContent>
         </Tabs>

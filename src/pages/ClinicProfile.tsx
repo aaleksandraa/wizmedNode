@@ -1,0 +1,339 @@
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
+import { Button } from '@/components/ui/button';
+import { Card } from '@/components/ui/card';
+import { Badge } from '@/components/ui/badge';
+import { useToast } from '@/components/ui/use-toast';
+import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star, Calendar } from 'lucide-react';
+import { DoctorCard } from '@/components/DoctorCard';
+
+interface Clinic {
+  id: string;
+  naziv: string;
+  opis?: string;
+  adresa: string;
+  grad: string;
+  telefon: string;
+  email?: string;
+  website?: string;
+  slike: any;
+  radno_vrijeme: any;
+  aktivan: boolean;
+}
+
+interface Doctor {
+  id: string;
+  ime: string;
+  prezime: string;
+  specijalnost: string;
+  opis?: string;
+  slika_url?: string;
+  ocjena?: number;
+  broj_ocjena?: number;
+}
+
+export default function ClinicProfile() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { toast } = useToast();
+  const [clinic, setClinic] = useState<Clinic | null>(null);
+  const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [selectedImage, setSelectedImage] = useState(0);
+
+  useEffect(() => {
+    if (id) {
+      fetchClinicData();
+    }
+  }, [id]);
+
+  const fetchClinicData = async () => {
+    try {
+      const [clinicRes, doctorsRes] = await Promise.all([
+        supabase.from('klinike').select('*').eq('id', id).single(),
+        supabase.from('doktori').select('*').eq('klinika_id', id)
+      ]);
+
+      if (clinicRes.data) {
+        setClinic({
+          ...clinicRes.data,
+          slike: Array.isArray(clinicRes.data.slike) ? clinicRes.data.slike : []
+        });
+      }
+      if (doctorsRes.data) {
+        setDoctors(doctorsRes.data);
+      }
+    } catch (error) {
+      console.error('Error fetching clinic data:', error);
+      toast({
+        title: "Greška",
+        description: "Nije moguće učitati podatke o klinici",
+        variant: "destructive"
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const renderWorkingHours = (radno_vrijeme: any) => {
+    if (!radno_vrijeme) return null;
+
+    const days = ['ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota', 'nedelja'];
+    const dayNames = {
+      ponedeljak: 'Ponedeljak',
+      utorak: 'Utorak', 
+      sreda: 'Sreda',
+      četvrtak: 'Četvrtak',
+      petak: 'Petak',
+      subota: 'Subota',
+      nedelja: 'Nedelja'
+    };
+
+    return (
+      <div className="space-y-2">
+        {days.map(day => {
+          const hours = radno_vrijeme[day];
+          return (
+            <div key={day} className="flex justify-between items-center">
+              <span className="font-medium">{dayNames[day as keyof typeof dayNames]}</span>
+              <span className={`${hours?.closed ? 'text-red-500' : 'text-green-600'}`}>
+                {hours?.closed ? 'Zatvoreno' : `${hours?.open} - ${hours?.close}`}
+              </span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const getCurrentStatus = (radno_vrijeme: any) => {
+    if (!radno_vrijeme) return { status: 'Nepoznato', color: 'gray' };
+
+    const now = new Date();
+    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const dayMapping = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
+    const today = dayMapping[currentDay];
+    
+    const todayHours = radno_vrijeme[today];
+    if (!todayHours || todayHours.closed) {
+      return { status: 'Zatvoreno', color: 'red' };
+    }
+
+    const currentTime = now.getHours() * 100 + now.getMinutes();
+    const openTime = parseInt(todayHours.open.replace(':', ''));
+    const closeTime = parseInt(todayHours.close.replace(':', ''));
+
+    if (currentTime >= openTime && currentTime <= closeTime) {
+      return { status: 'Otvoreno', color: 'green' };
+    } else {
+      return { status: 'Zatvoreno', color: 'red' };
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+      </div>
+    );
+  }
+
+  if (!clinic) {
+    return (
+      <div className="flex flex-col items-center justify-center min-h-screen">
+        <h1 className="text-2xl font-bold mb-4">Klinika nije pronađena</h1>
+        <Button onClick={() => navigate('/klinike')}>
+          <ArrowLeft className="h-4 w-4 mr-2" />
+          Nazad na klinike
+        </Button>
+      </div>
+    );
+  }
+
+  const currentStatus = getCurrentStatus(clinic.radno_vrijeme);
+
+  return (
+    <div className="min-h-screen bg-gradient-primary">
+      <div className="max-w-7xl mx-auto p-6">
+        {/* Header */}
+        <div className="flex items-center gap-4 mb-6">
+          <Button variant="outline" onClick={() => navigate('/klinike')}>
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Nazad
+          </Button>
+          <h1 className="text-3xl font-bold">{clinic.naziv}</h1>
+          <Badge variant={currentStatus.color === 'green' ? 'default' : 'destructive'}>
+            {currentStatus.status}
+          </Badge>
+        </div>
+
+        <div className="grid lg:grid-cols-3 gap-6">
+          {/* Main Content */}
+          <div className="lg:col-span-2 space-y-6">
+            {/* Images */}
+            {clinic.slike && clinic.slike.length > 0 && (
+              <Card className="p-6">
+                <h2 className="text-xl font-semibold mb-4">Galerija</h2>
+                <div className="space-y-4">
+                  <div className="aspect-video rounded-lg overflow-hidden">
+                    <img 
+                      src={clinic.slike[selectedImage]} 
+                      alt={`${clinic.naziv} ${selectedImage + 1}`}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                  <div className="grid grid-cols-4 gap-2">
+                    {clinic.slike.map((img, idx) => (
+                      <img
+                        key={idx}
+                        src={img}
+                        alt={`${clinic.naziv} thumbnail ${idx + 1}`}
+                        className={`w-full h-16 object-cover rounded cursor-pointer border-2 ${
+                          selectedImage === idx ? 'border-primary' : 'border-transparent'
+                        }`}
+                        onClick={() => setSelectedImage(idx)}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {/* Description */}
+            {clinic.opis && (
+              <Card className="p-6">
+                <h2 className="text-xl font-semibold mb-4">O klinici</h2>
+                <p className="text-muted-foreground leading-relaxed">{clinic.opis}</p>
+              </Card>
+            )}
+
+            {/* Doctors */}
+            <Card className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Naši doktori</h2>
+              {doctors.length > 0 ? (
+                <div className="grid md:grid-cols-2 gap-4">
+                  {doctors.map(doctor => (
+                    <Card key={doctor.id} className="p-4">
+                      <div className="flex gap-4">
+                        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
+                          {doctor.ime[0]}{doctor.prezime[0]}
+                        </div>
+                        <div className="flex-1">
+                          <h4 className="font-semibold">Dr. {doctor.ime} {doctor.prezime}</h4>
+                          <p className="text-sm text-muted-foreground">{doctor.specijalnost}</p>
+                          {doctor.opis && (
+                            <p className="text-xs text-muted-foreground mt-1 line-clamp-2">{doctor.opis}</p>
+                          )}
+                          <div className="flex items-center gap-2 mt-2">
+                            {doctor.ocjena && (
+                              <div className="flex items-center gap-1 text-sm">
+                                <Star className="w-3 h-3 fill-yellow-400 text-yellow-400" />
+                                <span>{doctor.ocjena}</span>
+                                {doctor.broj_ocjena && <span>({doctor.broj_ocjena})</span>}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    </Card>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-muted-foreground">Trenutno nema dostupnih doktora u ovoj klinici.</p>
+              )}
+            </Card>
+          </div>
+
+          {/* Sidebar */}
+          <div className="space-y-6">
+            {/* Contact Info */}
+            <Card className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Kontakt informacije</h2>
+              <div className="space-y-4">
+                <div className="flex items-start gap-3">
+                  <MapPin className="h-5 w-5 text-primary mt-1" />
+                  <div>
+                    <p className="font-medium">Adresa</p>
+                    <p className="text-muted-foreground">{clinic.adresa}</p>
+                    <p className="text-muted-foreground">{clinic.grad}</p>
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-3">
+                  <Phone className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="font-medium">Telefon</p>
+                    <p className="text-muted-foreground">{clinic.telefon}</p>
+                  </div>
+                </div>
+
+                {clinic.email && (
+                  <div className="flex items-center gap-3">
+                    <Mail className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Email</p>
+                      <p className="text-muted-foreground">{clinic.email}</p>
+                    </div>
+                  </div>
+                )}
+
+                {clinic.website && (
+                  <div className="flex items-center gap-3">
+                    <Globe className="h-5 w-5 text-primary" />
+                    <div>
+                      <p className="font-medium">Website</p>
+                      <a 
+                        href={clinic.website.startsWith('http') ? clinic.website : `https://${clinic.website}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-primary hover:underline"
+                      >
+                        {clinic.website}
+                      </a>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </Card>
+
+            {/* Working Hours */}
+            {clinic.radno_vrijeme && (
+              <Card className="p-6">
+                <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                  <Clock className="h-5 w-5" />
+                  Radno vrijeme
+                </h2>
+                {renderWorkingHours(clinic.radno_vrijeme)}
+              </Card>
+            )}
+
+            {/* Book Appointment */}
+            <Card className="p-6">
+              <h2 className="text-xl font-semibold mb-4">Rezervišite termin</h2>
+              <p className="text-muted-foreground mb-4">
+                Kontaktirajte nas za zakazivanje termina ili izaberite doktora iz liste.
+              </p>
+              <div className="space-y-2">
+                <Button variant="medical" className="w-full" onClick={() => {
+                  window.location.href = `tel:${clinic.telefon}`;
+                }}>
+                  <Phone className="h-4 w-4 mr-2" />
+                  Pozovite sada
+                </Button>
+                {clinic.email && (
+                  <Button variant="outline" className="w-full" onClick={() => {
+                    window.location.href = `mailto:${clinic.email}`;
+                  }}>
+                    <Mail className="h-4 w-4 mr-2" />
+                    Pošaljite email
+                  </Button>
+                )}
+              </div>
+            </Card>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
