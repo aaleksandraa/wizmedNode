@@ -66,7 +66,7 @@ export default function DoctorDashboard() {
 
   const [newService, setNewService] = useState({
     naziv: '',
-    cijena: 0,
+    cijena: null as number | null,
     trajanje_minuti: 30,
     opis: '',
     aktivan: true
@@ -240,7 +240,7 @@ export default function DoctorDashboard() {
       setShowAddService(false);
       setNewService({
         naziv: '',
-        cijena: 0,
+        cijena: null,
         trajanje_minuti: 30,
         opis: '',
         aktivan: true
@@ -526,12 +526,13 @@ export default function DoctorDashboard() {
                       </div>
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <Label>Cijena (KM)</Label>
+                          <Label>Cijena (KM) - opcionalno</Label>
                           <Input
                             type="number"
                             step="0.01"
-                            value={newService.cijena}
-                            onChange={(e) => setNewService({...newService, cijena: parseFloat(e.target.value) || 0})}
+                            value={newService.cijena || ''}
+                            onChange={(e) => setNewService({...newService, cijena: e.target.value ? parseFloat(e.target.value) : null})}
+                            placeholder="Ostavite prazno ako ne želite prikazati cijenu"
                           />
                         </div>
                         <div>
@@ -576,10 +577,12 @@ export default function DoctorDashboard() {
                     </CardHeader>
                     <CardContent>
                       <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <span className="text-sm text-muted-foreground">Cijena:</span>
-                          <span className="font-medium">{service.cijena} KM</span>
-                        </div>
+                        {service.cijena && (
+                          <div className="flex items-center justify-between">
+                            <span className="text-sm text-muted-foreground">Cijena:</span>
+                            <span className="font-medium">{service.cijena} KM</span>
+                          </div>
+                        )}
                         <div className="flex items-center justify-between">
                           <span className="text-sm text-muted-foreground">Trajanje:</span>
                           <span className="font-medium">{service.trajanje_minuti} min</span>

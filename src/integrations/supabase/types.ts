@@ -339,7 +339,7 @@ export type Database = {
       usluge: {
         Row: {
           aktivan: boolean | null
-          cijena: number
+          cijena: number | null
           created_at: string | null
           doktor_id: string | null
           id: string
@@ -350,7 +350,7 @@ export type Database = {
         }
         Insert: {
           aktivan?: boolean | null
-          cijena: number
+          cijena?: number | null
           created_at?: string | null
           doktor_id?: string | null
           id?: string
@@ -361,7 +361,7 @@ export type Database = {
         }
         Update: {
           aktivan?: boolean | null
-          cijena?: number
+          cijena?: number | null
           created_at?: string | null
           doktor_id?: string | null
           id?: string

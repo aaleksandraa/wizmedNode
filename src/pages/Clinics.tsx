@@ -126,7 +126,7 @@ export default function Clinics() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="">Svi gradovi</SelectItem>
-              {uniqueCities.map(city => (
+              {uniqueCities.filter(city => city && city.trim() !== '').map(city => (
                 <SelectItem key={city} value={city}>
                   {city}
                 </SelectItem>

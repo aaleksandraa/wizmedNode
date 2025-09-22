@@ -101,7 +101,12 @@ export function ClinicCard({ clinic }: ClinicCardProps) {
               {Object.entries(clinic.radno_vrijeme).map(([day, hours]: [string, any]) => (
                 <div key={day} className="flex justify-between">
                   <span className="capitalize">{day}:</span>
-                  <span>{hours || 'Zatvoreno'}</span>
+                  <span>
+                    {hours && typeof hours === 'object' && !hours.closed ? 
+                      `${hours.open} - ${hours.close}` : 
+                      'Zatvoreno'
+                    }
+                  </span>
                 </div>
               ))}
             </div>
