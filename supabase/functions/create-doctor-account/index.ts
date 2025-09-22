@@ -57,15 +57,15 @@ serve(async (req) => {
       throw doctorError
     }
 
-    // Create profile with doctor role
+    // Update profile with doctor role (profile is auto-created by handle_new_user trigger)
     const { error: profileError } = await supabaseAdmin
       .from('profiles')
-      .insert({
-        user_id: authData.user.id,
+      .update({
         ime,
         prezime,
         role: 'doctor'
       })
+      .eq('user_id', authData.user.id)
 
     if (profileError) {
       // Cleanup on error
