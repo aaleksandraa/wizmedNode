@@ -8,6 +8,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star, Calendar } from 'lucide-react';
 import { DoctorCard } from '@/components/DoctorCard';
 import { MapView } from '@/components/MapView';
+import { Helmet } from 'react-helmet-async';
 
 interface Clinic {
   id: string;
@@ -155,9 +156,22 @@ export default function ClinicProfile() {
   const currentStatus = getCurrentStatus(clinic.radno_vrijeme);
 
   return (
-    <div className="min-h-screen bg-gradient-primary">
-      <div className="max-w-7xl mx-auto p-6">
-        {/* Header */}
+    <>
+      <Helmet>
+        <title>{clinic.naziv} - Klinika u {clinic.grad} | MediBIH</title>
+        <meta name="description" content={`${clinic.naziv} u ${clinic.grad}u. ${clinic.opis || 'Profesionalna zdravstvena ustanova sa stručnim osobljem.'} Zakažite termin online.`} />
+        <meta property="og:title" content={`${clinic.naziv} - ${clinic.grad}`} />
+        <meta property="og:description" content={clinic.opis || `Profesionalna zdravstvena ustanova u ${clinic.grad}u`} />
+        <meta property="og:type" content="business.business" />
+        {clinic.slike && clinic.slike.length > 0 && (
+          <meta property="og:image" content={clinic.slike[0]} />
+        )}
+        <link rel="canonical" href={window.location.href} />
+      </Helmet>
+
+      <div className="min-h-screen bg-gradient-primary">
+        <div className="max-w-7xl mx-auto p-6">
+          {/* Header */}
         <div className="flex items-center gap-4 mb-6">
           <Button variant="outline" onClick={() => navigate('/klinike')}>
             <ArrowLeft className="h-4 w-4 mr-2" />
@@ -346,12 +360,13 @@ export default function ClinicProfile() {
                     <Mail className="h-4 w-4 mr-2" />
                     Pošaljite email
                   </Button>
-                )}
-              </div>
-            </Card>
-          </div>
-        </div>
+                 )}
+               </div>
+             </Card>
+           </div>
+         </div>
+       </div>
       </div>
-    </div>
-  );
-}
+     </>
+   );
+ }

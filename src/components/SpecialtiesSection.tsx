@@ -1,18 +1,75 @@
+import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/integrations/supabase/client";
 import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Heart, Brain, Eye, Bone, Baby, Stethoscope, Pill, Activity } from "lucide-react";
 
-const specialties = [
-  { name: "Kardiologija", icon: Heart, color: "bg-red-500", count: 45 },
-  { name: "Neurologija", icon: Brain, color: "bg-purple-500", count: 32 },
-  { name: "Oftalmologija", icon: Eye, color: "bg-blue-500", count: 28 },
-  { name: "Ortopedija", icon: Bone, color: "bg-orange-500", count: 38 },
-  { name: "Pedijatrija", icon: Baby, color: "bg-pink-500", count: 52 },
-  { name: "Opća medicina", icon: Stethoscope, color: "bg-green-500", count: 68 },
-  { name: "Farmacija", icon: Pill, color: "bg-indigo-500", count: 25 },
-  { name: "Urgentna medicina", icon: Activity, color: "bg-red-600", count: 18 },
-];
+const iconMap: { [key: string]: any } = {
+  "Kardiologija": Heart,
+  "Neurologija": Brain,
+  "Oftalmologija": Eye,
+  "Ortopedija": Bone,
+  "Pedijatrija": Baby,
+  "Opća medicina": Stethoscope,
+  "Farmacija": Pill,
+  "Urgentna medicina": Activity,
+};
+
+const colorMap: { [key: string]: string } = {
+  "Kardiologija": "bg-red-500",
+  "Neurologija": "bg-purple-500",
+  "Oftalmologija": "bg-blue-500",
+  "Ortopedija": "bg-orange-500",
+  "Pedijatrija": "bg-pink-500",
+  "Opća medicina": "bg-green-500",
+  "Farmacija": "bg-indigo-500",
+  "Urgentna medicina": "bg-red-600",
+};
 
 export function SpecialtiesSection() {
+  const navigate = useNavigate();
+  const [specialties, setSpecialties] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSpecialties();
+  }, []);
+
+  const fetchSpecialties = async () => {
+    try {
+      const { data: specialtiesData } = await supabase
+        .from('specijalnosti')
+        .select('*')
+        .eq('aktivan', true)
+        .is('parent_id', null)
+        .limit(8);
+
+      const { data: doctorsData } = await supabase
+        .from('doktori')
+        .select('specijalnost');
+
+      const doctorCounts: { [key: string]: number } = {};
+      doctorsData?.forEach(doc => {
+        doctorCounts[doc.specijalnost] = (doctorCounts[doc.specijalnost] || 0) + 1;
+      });
+
+      const formatted = (specialtiesData || []).map(spec => ({
+        name: spec.naziv,
+        icon: iconMap[spec.naziv] || Stethoscope,
+        color: colorMap[spec.naziv] || "bg-primary",
+        count: doctorCounts[spec.naziv] || 0
+      }));
+
+      setSpecialties(formatted);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) return null;
   return (
     <section className="py-16 px-4 bg-background">
       <div className="max-w-6xl mx-auto">
@@ -30,6 +87,7 @@ export function SpecialtiesSection() {
             <Card 
               key={specialty.name} 
               className="p-6 text-center hover:shadow-medium transition-all duration-300 cursor-pointer group bg-gradient-card"
+              onClick={() => navigate('/?specialty=' + encodeURIComponent(specialty.name))}
             >
               <div className={`${specialty.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
                 <specialty.icon className="w-8 h-8 text-white" />
@@ -38,6 +96,16 @@ export function SpecialtiesSection() {
               <p className="text-sm text-muted-foreground">{specialty.count} doktora</p>
             </Card>
           ))}
+        </div>
+
+        <div className="text-center mt-8">
+          <Button 
+            variant="outline" 
+            size="lg"
+            onClick={() => navigate('/specijalnosti')}
+          >
+            Pogledajte sve specijalnosti
+          </Button>
         </div>
       </div>
     </section>

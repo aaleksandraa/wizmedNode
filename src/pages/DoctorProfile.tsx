@@ -14,6 +14,7 @@ import { MapPin, Phone, Star, Clock, Calendar, ArrowLeft, MessageSquare, Award }
 import { useToast } from '@/components/ui/use-toast';
 import { BookAppointmentForm } from '@/components/BookAppointmentForm';
 import { MapView } from '@/components/MapView';
+import { Helmet } from 'react-helmet-async';
 
 interface Doctor {
   id: string;
@@ -183,8 +184,18 @@ export default function DoctorProfile() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8">
+    <>
+      <Helmet>
+        <title>Dr. {doctor.ime} {doctor.prezime} - {doctor.specijalnost} | MediBIH</title>
+        <meta name="description" content={`Dr. ${doctor.ime} ${doctor.prezime}, ${doctor.specijalnost} u ${doctor.grad}u. ${doctor.opis || 'Iskusan stručnjak sa dugogodišnjim iskustvom.'} Zakažite termin.`} />
+        <meta property="og:title" content={`Dr. ${doctor.ime} ${doctor.prezime} - ${doctor.specijalnost}`} />
+        <meta property="og:description" content={doctor.opis || `${doctor.specijalnost} u ${doctor.grad}u`} />
+        <meta property="og:type" content="profile" />
+        <link rel="canonical" href={window.location.href} />
+      </Helmet>
+
+      <div className="min-h-screen bg-background">
+        <div className="container mx-auto px-4 py-8">
         <div className="flex items-center gap-4 mb-8">
           <Button 
             variant="ghost" 
@@ -452,12 +463,13 @@ export default function DoctorProfile() {
                 />
                 <p className="text-sm text-muted-foreground mt-3">
                   {doctor.lokacija}, {doctor.grad}
-                </p>
-              </CardContent>
-            </Card>
-          </div>
-        </div>
+                 </p>
+               </CardContent>
+             </Card>
+           </div>
+         </div>
+       </div>
       </div>
-    </div>
-  );
-}
+     </>
+   );
+ }
