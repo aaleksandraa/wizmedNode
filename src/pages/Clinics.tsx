@@ -72,7 +72,7 @@ export default function Clinics() {
       );
     }
 
-    if (selectedCity) {
+    if (selectedCity && selectedCity !== 'all') {
       filtered = filtered.filter(clinic => clinic.grad === selectedCity);
     }
 
@@ -125,7 +125,7 @@ export default function Clinics() {
               <SelectValue placeholder="Svi gradovi" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="">Svi gradovi</SelectItem>
+              <SelectItem value="all">Svi gradovi</SelectItem>
               {uniqueCities.filter(city => city && city.trim() !== '').map(city => (
                 <SelectItem key={city} value={city}>
                   {city}
