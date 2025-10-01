@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
 import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star, Calendar } from 'lucide-react';
 import { DoctorCard } from '@/components/DoctorCard';
+import { MapView } from '@/components/MapView';
 
 interface Clinic {
   id: string;
@@ -307,6 +308,23 @@ export default function ClinicProfile() {
                 {renderWorkingHours(clinic.radno_vrijeme)}
               </Card>
             )}
+
+            {/* Map */}
+            <Card className="p-6">
+              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                <MapPin className="h-5 w-5" />
+                Lokacija na mapi
+              </h2>
+              <MapView
+                latitude={43.8564}
+                longitude={18.4131}
+                markerLabel={clinic.naziv}
+                className="h-[400px]"
+              />
+              <p className="text-sm text-muted-foreground mt-3">
+                {clinic.adresa}, {clinic.grad}
+              </p>
+            </Card>
 
             {/* Book Appointment */}
             <Card className="p-6">

@@ -2,6 +2,7 @@ import { Navbar } from "@/components/Navbar";
 import { HeroSection } from "@/components/HeroSection";
 import { SpecialtiesSection } from "@/components/SpecialtiesSection";
 import { FeaturedDoctors } from "@/components/FeaturedDoctors";
+import { FeaturedClinics } from "@/components/FeaturedClinics";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
@@ -20,6 +21,9 @@ const Index = () => {
 
       {/* Featured Doctors */}
       <FeaturedDoctors />
+
+      {/* Featured Clinics */}
+      <FeaturedClinics />
 
       {/* How It Works */}
       <section className="py-16 px-4 bg-background">

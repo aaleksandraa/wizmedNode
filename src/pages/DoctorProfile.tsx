@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MapPin, Phone, Star, Clock, Calendar, ArrowLeft, MessageSquare, Award } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { BookAppointmentForm } from '@/components/BookAppointmentForm';
+import { MapView } from '@/components/MapView';
 
 interface Doctor {
   id: string;
@@ -431,6 +432,27 @@ export default function DoctorProfile() {
                     {doctor.grad}
                   </p>
                 </div>
+              </CardContent>
+            </Card>
+
+            {/* Map Card */}
+            <Card className="shadow-medium mt-6">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MapPin className="w-5 h-5" />
+                  Lokacija na mapi
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <MapView
+                  latitude={43.8564}
+                  longitude={18.4131}
+                  markerLabel={`Dr. ${doctor.ime} ${doctor.prezime}`}
+                  className="h-[300px]"
+                />
+                <p className="text-sm text-muted-foreground mt-3">
+                  {doctor.lokacija}, {doctor.grad}
+                </p>
               </CardContent>
             </Card>
           </div>
