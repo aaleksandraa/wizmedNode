@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { email, password, ime, prezime, specijalnost, telefon, klinika_id, opis } = await req.json()
+    const { email, password, ime, prezime, specijalnost, telefon, grad, lokacija, opis } = await req.json()
 
     // Create Supabase client with service role key
     const supabaseAdmin = createClient(
@@ -44,10 +44,9 @@ serve(async (req) => {
         email,
         telefon,
         specijalnost,
-        klinika_id,
-        opis,
-        grad: 'Sarajevo', // Default value
-        lokacija: 'Klinika'
+        grad,
+        lokacija,
+        opis: opis || null
       })
       .select()
       .single()

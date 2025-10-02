@@ -3,11 +3,23 @@ import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/components/ui/use-toast';
 
+type RegistrationType = 'patient' | 'doctor' | 'clinic';
+
+interface RegistrationData {
+  telefon?: string;
+  grad?: string;
+  lokacija?: string;
+  adresa?: string;
+  specijalnost?: string;
+  opis?: string;
+  naziv?: string;
+}
+
 interface AuthContextType {
   user: User | null;
   session: Session | null;
   loading: boolean;
-  signUp: (email: string, password: string, ime: string, prezime: string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, ime: string, prezime: string, type?: RegistrationType, data?: RegistrationData) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
 }
@@ -44,35 +56,109 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => subscription.unsubscribe();
   }, []);
 
-  const signUp = async (email: string, password: string, ime: string, prezime: string) => {
+  const signUp = async (
+    email: string, 
+    password: string, 
+    ime: string, 
+    prezime: string,
+    type: RegistrationType = 'patient',
+    data?: RegistrationData
+  ) => {
     const redirectUrl = `${window.location.origin}/`;
     
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          ime,
-          prezime
+    // For patient registration, use normal signup
+    if (type === 'patient') {
+      const { error } = await supabase.auth.signUp({
+        email,
+        password,
+        options: {
+          emailRedirectTo: redirectUrl,
+          data: {
+            ime,
+            prezime
+          }
         }
-      }
-    });
+      });
 
-    if (error) {
-      toast({
-        title: "Greška pri registraciji",
-        description: error.message,
-        variant: "destructive"
-      });
-    } else {
-      toast({
-        title: "Registracija uspješna",
-        description: "Molimo provjerite email za potvrdu računa."
-      });
+      if (error) {
+        toast({
+          title: "Greška pri registraciji",
+          description: error.message,
+          variant: "destructive"
+        });
+      } else {
+        toast({
+          title: "Registracija uspješna",
+          description: "Molimo provjerite email za potvrdu računa."
+        });
+      }
+
+      return { error };
     }
 
-    return { error };
+    // For doctor registration
+    if (type === 'doctor') {
+      const { error } = await supabase.functions.invoke('create-doctor-account', {
+        body: {
+          email,
+          password,
+          ime,
+          prezime,
+          telefon: data?.telefon || '',
+          grad: data?.grad || '',
+          lokacija: data?.lokacija || '',
+          specijalnost: data?.specijalnost || '',
+          opis: data?.opis || ''
+        }
+      });
+
+      if (error) {
+        toast({
+          title: "Greška pri registraciji",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
+      toast({
+        title: "Registracija uspješna",
+        description: "Vaš doktorski nalog je kreiran. Molimo provjerite email za potvrdu."
+      });
+      return { error: null };
+    }
+
+    // For clinic registration
+    if (type === 'clinic') {
+      const { error } = await supabase.functions.invoke('create-clinic-account', {
+        body: {
+          email,
+          password,
+          naziv: data?.naziv || '',
+          telefon: data?.telefon || '',
+          grad: data?.grad || '',
+          adresa: data?.adresa || '',
+          opis: data?.opis || ''
+        }
+      });
+
+      if (error) {
+        toast({
+          title: "Greška pri registraciji",
+          description: error.message,
+          variant: "destructive"
+        });
+        return { error };
+      }
+
+      toast({
+        title: "Registracija uspješna",
+        description: "Vaš nalog klinike je kreiran. Molimo provjerite email za potvrdu."
+      });
+      return { error: null };
+    }
+
+    return { error: new Error('Invalid registration type') };
   };
 
   const signIn = async (email: string, password: string) => {
