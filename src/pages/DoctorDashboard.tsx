@@ -82,6 +82,9 @@ export default function DoctorDashboard() {
     nedjelja: { radi: false, od: '08:00', do: '16:00' }
   });
 
+  const [breaks, setBreaks] = useState<Array<{ od: string; do: string }>>([]);
+  const [holidays, setHolidays] = useState<Array<{ od: string; do: string; razlog: string }>>([]);
+
   useEffect(() => {
     if (user) {
       checkDoctorStatus();
@@ -132,6 +135,12 @@ export default function DoctorDashboard() {
       setProfile(data);
       if (data.radno_vrijeme && typeof data.radno_vrijeme === 'object') {
         setWorkingHours(data.radno_vrijeme as any);
+      }
+      if (data.pauze && Array.isArray(data.pauze)) {
+        setBreaks(data.pauze as Array<{ od: string; do: string }>);
+      }
+      if (data.odmori && Array.isArray(data.odmori)) {
+        setHolidays(data.odmori as Array<{ od: string; do: string; razlog: string }>);
       }
     }
   };
@@ -192,7 +201,9 @@ export default function DoctorDashboard() {
 
     const updateData = {
       ...profile,
-      radno_vrijeme: workingHours
+      radno_vrijeme: workingHours,
+      pauze: breaks,
+      odmori: holidays
     };
 
     const { error } = await supabase
@@ -214,6 +225,23 @@ export default function DoctorDashboard() {
       setEditingProfile(false);
       fetchDoctorProfile();
     }
+  };
+
+  const addBreak = () => {
+    setBreaks([...breaks, { od: '12:00', do: '13:00' }]);
+  };
+
+  const removeBreak = (index: number) => {
+    setBreaks(breaks.filter((_, i) => i !== index));
+  };
+
+  const addHoliday = () => {
+    const today = new Date().toISOString().split('T')[0];
+    setHolidays([...holidays, { od: today, do: today, razlog: '' }]);
+  };
+
+  const removeHoliday = (index: number) => {
+    setHolidays(holidays.filter((_, i) => i !== index));
   };
 
   const addService = async () => {
@@ -347,7 +375,7 @@ export default function DoctorDashboard() {
         </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
+          <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
             <TabsTrigger value="profile">Profil</TabsTrigger>
             <TabsTrigger value="services">Usluge</TabsTrigger>
             <TabsTrigger value="appointments">Termini</TabsTrigger>
@@ -511,48 +539,79 @@ export default function DoctorDashboard() {
                       Dodaj uslugu
                     </Button>
                   </DialogTrigger>
-                  <DialogContent>
+                  <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
                     <DialogHeader>
-                      <DialogTitle>Dodaj novu uslugu</DialogTitle>
+                      <DialogTitle className="text-xl font-semibold">Dodaj novu uslugu</DialogTitle>
                     </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label>Naziv usluge</Label>
+                    <div className="space-y-6 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="naziv" className="text-sm font-medium">Naziv usluge *</Label>
                         <Input
+                          id="naziv"
                           value={newService.naziv}
                           onChange={(e) => setNewService({...newService, naziv: e.target.value})}
-                          placeholder="Npr. Pregled"
+                          placeholder="Npr. Opšti pregled, Dijagnostika..."
+                          className="w-full"
                         />
                       </div>
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label>Cijena (KM) - opcionalno</Label>
-                          <Input
-                            type="number"
-                            step="0.01"
-                            value={newService.cijena || ''}
-                            onChange={(e) => setNewService({...newService, cijena: e.target.value ? parseFloat(e.target.value) : null})}
-                            placeholder="Ostavite prazno ako ne želite prikazati cijenu"
-                          />
+                      
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="cijena" className="text-sm font-medium">
+                            Cijena (KM)
+                            <span className="text-xs text-muted-foreground ml-1">opcionalno</span>
+                          </Label>
+                          <div className="relative">
+                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input
+                              id="cijena"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={newService.cijena || ''}
+                              onChange={(e) => setNewService({...newService, cijena: e.target.value ? parseFloat(e.target.value) : null})}
+                              placeholder="0.00"
+                              className="pl-10"
+                            />
+                          </div>
+                          <p className="text-xs text-muted-foreground">Ostavite prazno ako ne želite prikazati cijenu</p>
                         </div>
-                        <div>
-                          <Label>Trajanje (minuti)</Label>
-                          <Input
-                            type="number"
-                            value={newService.trajanje_minuti}
-                            onChange={(e) => setNewService({...newService, trajanje_minuti: parseInt(e.target.value) || 30})}
-                          />
+                        
+                        <div className="space-y-2">
+                          <Label htmlFor="trajanje" className="text-sm font-medium">Trajanje (minuti) *</Label>
+                          <div className="relative">
+                            <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input
+                              id="trajanje"
+                              type="number"
+                              min="5"
+                              step="5"
+                              value={newService.trajanje_minuti}
+                              onChange={(e) => setNewService({...newService, trajanje_minuti: parseInt(e.target.value) || 30})}
+                              className="pl-10"
+                            />
+                          </div>
                         </div>
                       </div>
-                      <div>
-                        <Label>Opis usluge</Label>
+                      
+                      <div className="space-y-2">
+                        <Label htmlFor="opis" className="text-sm font-medium">Opis usluge</Label>
                         <Textarea
+                          id="opis"
                           value={newService.opis}
                           onChange={(e) => setNewService({...newService, opis: e.target.value})}
-                          rows={3}
+                          placeholder="Detaljan opis usluge..."
+                          rows={4}
+                          className="resize-none"
                         />
                       </div>
-                      <Button onClick={addService} className="w-full">
+                      
+                      <Button 
+                        onClick={addService} 
+                        className="w-full"
+                        disabled={!newService.naziv || newService.trajanje_minuti < 5}
+                      >
+                        <Plus className="w-4 h-4 mr-2" />
                         Dodaj uslugu
                       </Button>
                     </div>
@@ -675,72 +734,206 @@ export default function DoctorDashboard() {
           </TabsContent>
 
           <TabsContent value="schedule">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Clock className="w-5 h-5" />
-                  Radno vrijeme
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  {Object.entries(workingHours).map(([day, schedule]) => (
-                    <div key={day} className="flex items-center justify-between border-b pb-4">
-                      <div className="flex items-center space-x-4">
-                        <div className="w-24">
-                          <Label className="capitalize">{day}</Label>
-                        </div>
-                        <Switch
-                          checked={schedule.radi}
-                          onCheckedChange={(checked) => 
-                            setWorkingHours({
-                              ...workingHours,
-                              [day]: { ...schedule, radi: checked }
-                            })
-                          }
-                        />
-                      </div>
-                      
-                      {schedule.radi && (
-                        <div className="flex items-center space-x-2">
-                          <Input
-                            type="time"
-                            value={schedule.od}
-                            onChange={(e) => 
+            <div className="space-y-6">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Clock className="w-5 h-5" />
+                    Radno vrijeme
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="space-y-4">
+                    {Object.entries(workingHours).map(([day, schedule]) => (
+                      <div key={day} className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b pb-4 gap-2">
+                        <div className="flex items-center space-x-4">
+                          <div className="w-24">
+                            <Label className="capitalize">{day}</Label>
+                          </div>
+                          <Switch
+                            checked={schedule.radi}
+                            onCheckedChange={(checked) => 
                               setWorkingHours({
                                 ...workingHours,
-                                [day]: { ...schedule, od: e.target.value }
+                                [day]: { ...schedule, radi: checked }
                               })
                             }
-                            className="w-24"
+                          />
+                        </div>
+                        
+                        {schedule.radi && (
+                          <div className="flex items-center space-x-2 sm:ml-0 ml-28">
+                            <Input
+                              type="time"
+                              value={schedule.od}
+                              onChange={(e) => 
+                                setWorkingHours({
+                                  ...workingHours,
+                                  [day]: { ...schedule, od: e.target.value }
+                                })
+                              }
+                              className="w-28"
+                            />
+                            <span className="text-muted-foreground">do</span>
+                            <Input
+                              type="time"
+                              value={schedule.do}
+                              onChange={(e) => 
+                                setWorkingHours({
+                                  ...workingHours,
+                                  [day]: { ...schedule, do: e.target.value }
+                                })
+                              }
+                              className="w-28"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="flex items-center gap-2">
+                      <Clock className="w-5 h-5" />
+                      Dnevne pauze
+                    </CardTitle>
+                    <Button onClick={addBreak} size="sm" variant="outline">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Dodaj pauzu
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {breaks.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nema definisanih pauza
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {breaks.map((breakItem, index) => (
+                        <div key={index} className="flex items-center gap-2 p-3 border rounded-lg">
+                          <Input
+                            type="time"
+                            value={breakItem.od}
+                            onChange={(e) => {
+                              const newBreaks = [...breaks];
+                              newBreaks[index].od = e.target.value;
+                              setBreaks(newBreaks);
+                            }}
+                            className="w-28"
                           />
                           <span className="text-muted-foreground">do</span>
                           <Input
                             type="time"
-                            value={schedule.do}
-                            onChange={(e) => 
-                              setWorkingHours({
-                                ...workingHours,
-                                [day]: { ...schedule, do: e.target.value }
-                              })
-                            }
-                            className="w-24"
+                            value={breakItem.do}
+                            onChange={(e) => {
+                              const newBreaks = [...breaks];
+                              newBreaks[index].do = e.target.value;
+                              setBreaks(newBreaks);
+                            }}
+                            className="w-28"
                           />
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => removeBreak(index)}
+                          >
+                            <Trash2 className="w-4 h-4 text-destructive" />
+                          </Button>
                         </div>
-                      )}
+                      ))}
                     </div>
-                  ))}
-                  
-                  <Button
-                    onClick={updateProfile}
-                    className="w-full mt-6"
-                  >
-                    <Save className="w-4 h-4 mr-2" />
-                    Sačuvaj raspored
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <div className="flex justify-between items-center">
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="w-5 h-5" />
+                      Neradni dani / Godišnji odmor
+                    </CardTitle>
+                    <Button onClick={addHoliday} size="sm" variant="outline">
+                      <Plus className="w-4 h-4 mr-2" />
+                      Dodaj period
+                    </Button>
+                  </div>
+                </CardHeader>
+                <CardContent>
+                  {holidays.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-4">
+                      Nema definisanih neradnih dana
+                    </p>
+                  ) : (
+                    <div className="space-y-3">
+                      {holidays.map((holiday, index) => (
+                        <div key={index} className="p-4 border rounded-lg space-y-3">
+                          <div className="flex flex-col sm:flex-row gap-3">
+                            <div className="flex-1">
+                              <Label className="text-xs mb-1">Od datuma</Label>
+                              <Input
+                                type="date"
+                                value={holiday.od}
+                                onChange={(e) => {
+                                  const newHolidays = [...holidays];
+                                  newHolidays[index].od = e.target.value;
+                                  setHolidays(newHolidays);
+                                }}
+                              />
+                            </div>
+                            <div className="flex-1">
+                              <Label className="text-xs mb-1">Do datuma</Label>
+                              <Input
+                                type="date"
+                                value={holiday.do}
+                                onChange={(e) => {
+                                  const newHolidays = [...holidays];
+                                  newHolidays[index].do = e.target.value;
+                                  setHolidays(newHolidays);
+                                }}
+                              />
+                            </div>
+                          </div>
+                          <div className="flex gap-2">
+                            <Input
+                              placeholder="Razlog (npr. Godišnji odmor, Državni praznik...)"
+                              value={holiday.razlog}
+                              onChange={(e) => {
+                                const newHolidays = [...holidays];
+                                newHolidays[index].razlog = e.target.value;
+                                setHolidays(newHolidays);
+                              }}
+                              className="flex-1"
+                            />
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => removeHoliday(index)}
+                            >
+                              <Trash2 className="w-4 h-4 text-destructive" />
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Button
+                onClick={updateProfile}
+                className="w-full"
+                size="lg"
+              >
+                <Save className="w-4 h-4 mr-2" />
+                Sačuvaj sve izmjene rasporeda
+              </Button>
+            </div>
           </TabsContent>
         </Tabs>
       </div>
