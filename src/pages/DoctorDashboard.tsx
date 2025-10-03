@@ -200,7 +200,16 @@ export default function DoctorDashboard() {
     if (!profile || !user?.email) return;
 
     const updateData = {
-      ...profile,
+      ime: profile.ime,
+      prezime: profile.prezime,
+      specijalnost: profile.specijalnost,
+      telefon: profile.telefon,
+      grad: profile.grad,
+      lokacija: profile.lokacija,
+      opis: profile.opis,
+      klinika_naziv: profile.klinika_naziv,
+      klinika_adresa: profile.klinika_adresa,
+      prihvata_online: profile.prihvata_online,
       radno_vrijeme: workingHours,
       pauze: breaks,
       odmori: holidays
@@ -212,9 +221,10 @@ export default function DoctorDashboard() {
       .eq('email', user.email);
 
     if (error) {
+      console.error('Error updating profile:', error);
       toast({
         title: "Greška",
-        description: "Nije moguće ažurirati profil",
+        description: error.message || "Nije moguće ažurirati profil",
         variant: "destructive"
       });
     } else {
