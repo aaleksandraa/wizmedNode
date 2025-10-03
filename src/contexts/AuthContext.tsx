@@ -98,7 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     // For doctor registration
     if (type === 'doctor') {
-      const { error } = await supabase.functions.invoke('create-doctor-account', {
+      const { error, data: functionData } = await supabase.functions.invoke('create-doctor-account', {
         body: {
           email,
           password,
@@ -121,16 +121,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error };
       }
 
+      // Automatically sign in after successful registration
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (signInError) {
+        toast({
+          title: "Registracija uspješna",
+          description: "Molimo prijavite se sa vašim kredencijalima."
+        });
+        return { error: signInError };
+      }
+
       toast({
-        title: "Registracija uspješna",
-        description: "Vaš doktorski nalog je kreiran. Molimo provjerite email za potvrdu."
+        title: "Dobrodošli!",
+        description: "Uspješno ste registrovani i prijavljeni."
       });
       return { error: null };
     }
 
     // For clinic registration
     if (type === 'clinic') {
-      const { error } = await supabase.functions.invoke('create-clinic-account', {
+      const { error, data: functionData } = await supabase.functions.invoke('create-clinic-account', {
         body: {
           email,
           password,
@@ -151,9 +165,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         return { error };
       }
 
+      // Automatically sign in after successful registration
+      const { error: signInError } = await supabase.auth.signInWithPassword({
+        email,
+        password
+      });
+
+      if (signInError) {
+        toast({
+          title: "Registracija uspješna",
+          description: "Molimo prijavite se sa vašim kredencijalima."
+        });
+        return { error: signInError };
+      }
+
       toast({
-        title: "Registracija uspješna",
-        description: "Vaš nalog klinike je kreiran. Molimo provjerite email za potvrdu."
+        title: "Dobrodošli!",
+        description: "Uspješno ste registrovani i prijavljeni."
       });
       return { error: null };
     }
