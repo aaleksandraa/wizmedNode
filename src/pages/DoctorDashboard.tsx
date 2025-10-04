@@ -30,6 +30,8 @@ interface DoctorProfile {
   pauze?: any;
   odmori?: any;
   prihvata_online?: boolean;
+  slot_trajanje_minuti?: number;
+  prihvata_ostalo?: boolean;
 }
 
 interface Service {
@@ -215,6 +217,8 @@ export default function DoctorDashboard() {
       klinika_naziv: profile.klinika_naziv,
       klinika_adresa: profile.klinika_adresa,
       prihvata_online: profile.prihvata_online,
+      slot_trajanje_minuti: profile.slot_trajanje_minuti,
+      prihvata_ostalo: profile.prihvata_ostalo,
       radno_vrijeme: workingHours,
       pauze: breaks,
       odmori: holidays
@@ -514,6 +518,30 @@ export default function DoctorDashboard() {
                       />
                       <Label>Prihvata online rezervacije</Label>
                     </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="slot_trajanje">Trajanje slota (minuta)</Label>
+                      <select
+                        id="slot_trajanje"
+                        value={profile.slot_trajanje_minuti || 30}
+                        onChange={(e) => setProfile({ ...profile, slot_trajanje_minuti: parseInt(e.target.value) })}
+                        className="w-full px-3 py-2 border rounded-md"
+                      >
+                        <option value="15">15 minuta</option>
+                        <option value="30">30 minuta</option>
+                        <option value="45">45 minuta</option>
+                        <option value="60">60 minuta</option>
+                      </select>
+                    </div>
+
+                    <div className="flex items-center space-x-2">
+                      <Switch
+                        checked={profile.prihvata_ostalo ?? true}
+                        onCheckedChange={(checked) => setProfile({ ...profile, prihvata_ostalo: checked })}
+                      />
+                      <Label>Dozvoli "Ostalo" kao opciju za uslugu</Label>
+                    </div>
+
                     <Button onClick={updateProfile} className="w-full">
                       <Save className="w-4 h-4 mr-2" />
                       Sačuvaj izmjene

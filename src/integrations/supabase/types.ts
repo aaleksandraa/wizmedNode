@@ -34,8 +34,10 @@ export type Database = {
           pauze: Json | null
           prezime: string
           prihvata_online: boolean | null
+          prihvata_ostalo: boolean | null
           radno_vrijeme: Json | null
           slika_url: string | null
+          slot_trajanje_minuti: number | null
           specijalnost: string
           specijalnost_id: string | null
           telefon: string
@@ -61,8 +63,10 @@ export type Database = {
           pauze?: Json | null
           prezime: string
           prihvata_online?: boolean | null
+          prihvata_ostalo?: boolean | null
           radno_vrijeme?: Json | null
           slika_url?: string | null
+          slot_trajanje_minuti?: number | null
           specijalnost: string
           specijalnost_id?: string | null
           telefon: string
@@ -88,8 +92,10 @@ export type Database = {
           pauze?: Json | null
           prezime?: string
           prihvata_online?: boolean | null
+          prihvata_ostalo?: boolean | null
           radno_vrijeme?: Json | null
           slika_url?: string | null
+          slot_trajanje_minuti?: number | null
           specijalnost?: string
           specijalnost_id?: string | null
           telefon?: string

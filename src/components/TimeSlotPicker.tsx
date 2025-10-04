@@ -1,0 +1,202 @@
+import { useState, useEffect } from 'react';
+import { format, parse, addMinutes, isAfter, isBefore, isWithinInterval, startOfDay, endOfDay } from 'date-fns';
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Calendar } from '@/components/ui/calendar';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { CalendarIcon } from 'lucide-react';
+import { cn } from '@/lib/utils';
+
+interface WorkingHours {
+  [key: string]: {
+    radi: boolean;
+    od: string;
+    do: string;
+  };
+}
+
+interface Break {
+  od: string;
+  do: string;
+}
+
+interface Holiday {
+  od: string;
+  do: string;
+  razlog?: string;
+}
+
+interface BookedSlot {
+  datum_vrijeme: string;
+  trajanje_minuti: number;
+}
+
+interface TimeSlotPickerProps {
+  workingHours: WorkingHours;
+  breaks: Break[];
+  holidays: Holiday[];
+  bookedSlots: BookedSlot[];
+  slotDuration: number;
+  selectedDate: Date | undefined;
+  selectedTime: string;
+  onDateSelect: (date: Date | undefined) => void;
+  onTimeSelect: (time: string) => void;
+}
+
+const dayNames = ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'cetvrtak', 'petak', 'subota'];
+
+export function TimeSlotPicker({
+  workingHours,
+  breaks,
+  holidays,
+  bookedSlots,
+  slotDuration,
+  selectedDate,
+  selectedTime,
+  onDateSelect,
+  onTimeSelect
+}: TimeSlotPickerProps) {
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+
+  useEffect(() => {
+    if (selectedDate) {
+      calculateAvailableSlots(selectedDate);
+    }
+  }, [selectedDate, workingHours, breaks, holidays, bookedSlots, slotDuration]);
+
+  const calculateAvailableSlots = (date: Date) => {
+    const dayName = dayNames[date.getDay()];
+    const daySchedule = workingHours[dayName];
+
+    if (!daySchedule || !daySchedule.radi) {
+      setAvailableSlots([]);
+      return;
+    }
+
+    // Check if date is a holiday
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const isHoliday = holidays.some(holiday => {
+      const holidayStart = startOfDay(new Date(holiday.od));
+      const holidayEnd = endOfDay(new Date(holiday.do));
+      return isWithinInterval(date, { start: holidayStart, end: holidayEnd });
+    });
+
+    if (isHoliday) {
+      setAvailableSlots([]);
+      return;
+    }
+
+    // Generate all possible slots
+    const slots: string[] = [];
+    const startTime = parse(daySchedule.od, 'HH:mm', date);
+    const endTime = parse(daySchedule.do, 'HH:mm', date);
+
+    let currentSlot = startTime;
+    while (isBefore(currentSlot, endTime)) {
+      const slotTimeStr = format(currentSlot, 'HH:mm');
+      const slotEnd = addMinutes(currentSlot, slotDuration);
+
+      // Check if slot end is within working hours
+      if (isAfter(slotEnd, endTime)) break;
+
+      // Check if slot overlaps with breaks
+      const overlapWithBreak = breaks.some(breakItem => {
+        const breakStart = parse(breakItem.od, 'HH:mm', date);
+        const breakEnd = parse(breakItem.do, 'HH:mm', date);
+        return (
+          (isWithinInterval(currentSlot, { start: breakStart, end: breakEnd }) ||
+          isWithinInterval(slotEnd, { start: breakStart, end: breakEnd }) ||
+          (isBefore(currentSlot, breakStart) && isAfter(slotEnd, breakEnd)))
+        );
+      });
+
+      if (overlapWithBreak) {
+        currentSlot = addMinutes(currentSlot, slotDuration);
+        continue;
+      }
+
+      // Check if slot is already booked
+      const isBooked = bookedSlots.some(booking => {
+        const bookingStart = new Date(booking.datum_vrijeme);
+        const bookingEnd = addMinutes(bookingStart, booking.trajanje_minuti);
+        const slotDateTime = new Date(date);
+        slotDateTime.setHours(currentSlot.getHours(), currentSlot.getMinutes(), 0, 0);
+        const slotEndDateTime = addMinutes(slotDateTime, slotDuration);
+
+        return (
+          format(bookingStart, 'yyyy-MM-dd') === dateStr &&
+          (isWithinInterval(slotDateTime, { start: bookingStart, end: bookingEnd }) ||
+          isWithinInterval(slotEndDateTime, { start: bookingStart, end: bookingEnd }) ||
+          (isBefore(slotDateTime, bookingStart) && isAfter(slotEndDateTime, bookingEnd)))
+        );
+      });
+
+      if (!isBooked) {
+        slots.push(slotTimeStr);
+      }
+
+      currentSlot = addMinutes(currentSlot, slotDuration);
+    }
+
+    setAvailableSlots(slots);
+  };
+
+  const minDate = new Date();
+  minDate.setDate(minDate.getDate() + 1);
+
+  return (
+    <div className="space-y-4">
+      <div>
+        <Label>Datum</Label>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button
+              variant="outline"
+              className={cn(
+                "w-full justify-start text-left font-normal",
+                !selectedDate && "text-muted-foreground"
+              )}
+            >
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {selectedDate ? format(selectedDate, 'PPP') : <span>Izaberite datum</span>}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={selectedDate}
+              onSelect={onDateSelect}
+              disabled={(date) => date < minDate}
+              initialFocus
+              className="pointer-events-auto"
+            />
+          </PopoverContent>
+        </Popover>
+      </div>
+
+      {selectedDate && (
+        <div>
+          <Label>Dostupni termini</Label>
+          {availableSlots.length === 0 ? (
+            <p className="text-sm text-muted-foreground mt-2">Nema dostupnih termina za izabrani datum.</p>
+          ) : (
+            <div className="grid grid-cols-4 gap-2 mt-2">
+              {availableSlots.map((slot) => (
+                <Button
+                  key={slot}
+                  type="button"
+                  variant={selectedTime === slot ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => onTimeSelect(slot)}
+                  className="text-sm"
+                >
+                  {slot}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
