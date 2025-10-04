@@ -61,6 +61,7 @@ export default function DoctorDashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [loading, setLoading] = useState(true);
   const [isDoctor, setIsDoctor] = useState(false);
+
   const [showAddService, setShowAddService] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
 
@@ -71,6 +72,10 @@ export default function DoctorDashboard() {
     opis: '',
     aktivan: true
   });
+
+  // Service edit dialog state
+  const [showEditService, setShowEditService] = useState(false);
+  const [editingServiceData, setEditingServiceData] = useState<Service | null>(null);
 
   const [workingHours, setWorkingHours] = useState({
     ponedjeljak: { radi: true, od: '08:00', do: '16:00' },
@@ -304,6 +309,34 @@ export default function DoctorDashboard() {
         title: "Uspjeh",
         description: "Usluga je uspješno obrisana"
       });
+      fetchServices();
+    }
+
+  };
+
+  const openEditService = (service: Service) => {
+    setEditingServiceData(service);
+    setShowEditService(true);
+  };
+
+  const saveEditedService = async () => {
+    if (!editingServiceData) return;
+    const { id, naziv, cijena, trajanje_minuti, opis, aktivan } = editingServiceData;
+    const { error } = await supabase
+      .from('usluge')
+      .update({ naziv, cijena, trajanje_minuti, opis, aktivan })
+      .eq('id', id);
+
+    if (error) {
+      toast({
+        title: 'Greška',
+        description: 'Nije moguće ažurirati uslugu',
+        variant: 'destructive'
+      });
+    } else {
+      toast({ title: 'Uspjeh', description: 'Usluga je ažurirana' });
+      setShowEditService(false);
+      setEditingServiceData(null);
       fetchServices();
     }
   };
@@ -633,15 +666,26 @@ export default function DoctorDashboard() {
                 {services.map((service) => (
                   <Card key={service.id}>
                     <CardHeader>
-                      <div className="flex justify-between items-start">
+                      <div className="flex justify-between items-start w-full">
                         <CardTitle className="text-lg">{service.naziv}</CardTitle>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => deleteService(service.id)}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <div className="flex items-center gap-1">
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEditService(service)}
+                            aria-label="Uredi uslugu"
+                          >
+                            <Edit className="w-4 h-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => deleteService(service.id)}
+                            aria-label="Obriši uslugu"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -670,8 +714,97 @@ export default function DoctorDashboard() {
                   </Card>
                 ))}
               </div>
+
+              {/* Edit Service Dialog */}
+              <Dialog open={showEditService} onOpenChange={setShowEditService}>
+                <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle className="text-xl font-semibold">Uredi uslugu</DialogTitle>
+                  </DialogHeader>
+                  {editingServiceData && (
+                    <div className="space-y-6 py-4">
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-naziv" className="text-sm font-medium">Naziv usluge *</Label>
+                        <Input
+                          id="edit-naziv"
+                          value={editingServiceData.naziv}
+                          onChange={(e) => setEditingServiceData({ ...editingServiceData, naziv: e.target.value })}
+                          placeholder="Npr. Opšti pregled, Dijagnostika..."
+                          className="w-full"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="edit-cijena" className="text-sm font-medium">
+                            Cijena (KM)
+                            <span className="text-xs text-muted-foreground ml-1">opcionalno</span>
+                          </Label>
+                          <div className="relative">
+                            <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input
+                              id="edit-cijena"
+                              type="number"
+                              step="0.01"
+                              min="0"
+                              value={editingServiceData.cijena ?? ''}
+                              onChange={(e) => setEditingServiceData({ ...editingServiceData, cijena: e.target.value ? parseFloat(e.target.value) : null as any })}
+                              placeholder="0.00"
+                              className="pl-10"
+                            />
+                          </div>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="edit-trajanje" className="text-sm font-medium">Trajanje (minuti) *</Label>
+                          <div className="relative">
+                            <Clock className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                            <Input
+                              id="edit-trajanje"
+                              type="number"
+                              min="5"
+                              step="5"
+                              value={editingServiceData.trajanje_minuti}
+                              onChange={(e) => setEditingServiceData({ ...editingServiceData, trajanje_minuti: parseInt(e.target.value) || 30 })}
+                              className="pl-10"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2">
+                        <Label htmlFor="edit-opis" className="text-sm font-medium">Opis usluge</Label>
+                        <Textarea
+                          id="edit-opis"
+                          value={editingServiceData.opis || ''}
+                          onChange={(e) => setEditingServiceData({ ...editingServiceData, opis: e.target.value })}
+                          placeholder="Detaljan opis usluge..."
+                          rows={4}
+                          className="resize-none"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        <Switch
+                          checked={editingServiceData.aktivan}
+                          onCheckedChange={(checked) => setEditingServiceData({ ...editingServiceData, aktivan: checked })}
+                        />
+                        <Label>Usluga aktivna</Label>
+                      </div>
+
+                      <Button
+                        onClick={saveEditedService}
+                        className="w-full"
+                        disabled={!editingServiceData.naziv || editingServiceData.trajanje_minuti < 5}
+                      >
+                        <Save className="w-4 h-4 mr-2" />
+                        Sačuvaj izmjene
+                      </Button>
+                    </div>
+                  )}
+                </DialogContent>
+              </Dialog>
             </div>
-          </TabsContent>
 
           <TabsContent value="appointments">
             <div className="space-y-6">
