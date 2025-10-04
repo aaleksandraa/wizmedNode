@@ -805,6 +805,7 @@ export default function DoctorDashboard() {
                 </DialogContent>
               </Dialog>
             </div>
+          </TabsContent>
 
           <TabsContent value="appointments">
             <div className="space-y-6">
