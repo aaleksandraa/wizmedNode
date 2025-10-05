@@ -57,6 +57,7 @@ export function TimeSlotPicker({
   onTimeSelect
 }: TimeSlotPickerProps) {
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [open, setOpen] = useState(false);
 
   useEffect(() => {
     if (selectedDate) {
@@ -148,7 +149,7 @@ export function TimeSlotPicker({
     <div className="space-y-4">
       <div>
         <Label>Datum</Label>
-        <Popover>
+        <Popover open={open} onOpenChange={setOpen}>
           <PopoverTrigger asChild>
             <Button
               variant="outline"
@@ -165,10 +166,14 @@ export function TimeSlotPicker({
             <Calendar
               mode="single"
               selected={selectedDate}
-              onSelect={onDateSelect}
+              onSelect={(date) => {
+                onDateSelect(date);
+                onTimeSelect('');
+                if (date) setOpen(false);
+              }}
               disabled={(date) => date < minDate}
               initialFocus
-              className="pointer-events-auto"
+              className={cn("p-3 pointer-events-auto")}
             />
           </PopoverContent>
         </Popover>

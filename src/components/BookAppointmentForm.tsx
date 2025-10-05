@@ -118,6 +118,9 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
         description: `Vaš termin kod ${doctorName} je zakazan za ${selectedDate.toLocaleDateString()} u ${selectedTime}.`
       });
 
+      await fetchBookedSlots();
+      setSelectedTime('');
+
       onSuccess();
     } catch (error) {
       console.error('Error booking appointment:', error);
