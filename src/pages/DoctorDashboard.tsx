@@ -104,6 +104,31 @@ export default function DoctorDashboard() {
     }
   }, [isDoctor]);
 
+  // Real-time subscription for appointments
+  useEffect(() => {
+    if (!profile?.id) return;
+
+    const channel = supabase
+      .channel('doctor-appointments')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'termini',
+          filter: `doktor_id=eq.${profile.id}`
+        },
+        () => {
+          fetchAppointments();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [profile?.id]);
+
   const checkDoctorStatus = async () => {
     if (!user) return;
 
