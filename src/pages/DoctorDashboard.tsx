@@ -13,6 +13,7 @@ import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save } from 'lucide-react';
 import { format } from 'date-fns';
+import { AddAppointmentForm } from '@/components/AddAppointmentForm';
 
 interface DoctorProfile {
   id: string;
@@ -65,6 +66,7 @@ export default function DoctorDashboard() {
   const [isDoctor, setIsDoctor] = useState(false);
 
   const [showAddService, setShowAddService] = useState(false);
+  const [showAddAppointment, setShowAddAppointment] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
 
   const [newService, setNewService] = useState({
@@ -862,7 +864,40 @@ export default function DoctorDashboard() {
 
           <TabsContent value="appointments">
             <div className="space-y-6">
-              <h2 className="text-2xl font-bold">Vaši termini</h2>
+              <div className="flex justify-between items-center">
+                <h2 className="text-2xl font-bold">Vaši termini</h2>
+                <Dialog open={showAddAppointment} onOpenChange={setShowAddAppointment}>
+                  <DialogTrigger asChild>
+                    <Button>
+                      <Plus className="w-4 h-4 mr-2" />
+                      Dodaj termin
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>Ručno zakazivanje termina</DialogTitle>
+                    </DialogHeader>
+                    {profile && (
+                      <AddAppointmentForm
+                        doctorId={profile.id}
+                        services={services}
+                        workingHours={workingHours}
+                        breaks={breaks}
+                        holidays={holidays}
+                        bookedSlots={appointments.map(apt => ({
+                          datum_vrijeme: apt.datum_vrijeme,
+                          trajanje_minuti: 30
+                        }))}
+                        slotDuration={profile.slot_trajanje_minuti || 30}
+                        onSuccess={() => {
+                          setShowAddAppointment(false);
+                          fetchAppointments();
+                        }}
+                      />
+                    )}
+                  </DialogContent>
+                </Dialog>
+              </div>
               
               <div className="space-y-4">
                 {appointments.map((appointment) => (
