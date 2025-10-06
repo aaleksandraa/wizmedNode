@@ -54,25 +54,8 @@ export function AddAppointmentForm({
 
     setLoading(true);
     try {
-      // Check if patient exists by email
-      let userId = null;
-      
-      if (patientEmail) {
-        const { data: existingProfile } = await supabase
-          .from('profiles')
-          .select('user_id')
-          .eq('user_id', patientEmail)
-          .single();
-
-        if (existingProfile) {
-          userId = existingProfile.user_id;
-        } else {
-          // If email provided but no profile exists, we need to inform the user
-          // For now, we'll create the appointment without user_id
-          // In a production app, you might want to send an invite or handle this differently
-        }
-      }
-
+      // For walk-in appointments, user_id stays null
+      // Patient info is stored in notes
       const [hours, minutes] = selectedTime.split(':');
       const appointmentDateTime = new Date(selectedDate);
       appointmentDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
@@ -81,13 +64,13 @@ export function AddAppointmentForm({
       const duration = selectedServiceData?.trajanje_minuti || slotDuration;
       const price = selectedServiceData?.cijena || null;
 
-      // Create a guest note with patient info if no user_id
-      const guestInfo = userId ? '' : `\n\nGost termin:\nIme: ${patientName}\nPrezime: ${patientSurname}\nTelefon: ${patientPhone}\nEmail: ${patientEmail || 'N/A'}`;
+      // Create guest info for the notes
+      const guestInfo = `\n\nGost termin:\nIme: ${patientName}\nPrezime: ${patientSurname}\nTelefon: ${patientPhone}${patientEmail ? `\nEmail: ${patientEmail}` : ''}`;
 
       const { error } = await supabase
         .from('termini')
         .insert({
-          user_id: userId,
+          user_id: null, // Walk-in appointments don't have user_id
           doktor_id: doctorId,
           datum_vrijeme: appointmentDateTime.toISOString(),
           razlog: selectedServiceData?.naziv || '',
