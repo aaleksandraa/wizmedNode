@@ -50,6 +50,7 @@ interface Appointment {
   razlog: string;
   napomene?: string;
   status: string;
+  user_id?: string | null;
   user: {
     ime?: string;
     prezime?: string;
@@ -213,18 +214,50 @@ export default function DoctorDashboard() {
     if (doctorData) {
       const { data, error } = await supabase
         .from('termini')
-        .select(`
-          *,
-          profiles!termini_user_id_fkey(ime, prezime)
-        `)
+        .select('*')
         .eq('doktor_id', doctorData.id)
         .order('datum_vrijeme', { ascending: true });
 
       if (data && !error) {
-        const formattedAppointments = data.map(apt => ({
-          ...apt,
-          user: apt.profiles || {}
-        }));
+        // Fetch profiles for appointments that have user_id
+        const userIds = data.filter(apt => apt.user_id).map(apt => apt.user_id);
+        let profilesMap: Record<string, any> = {};
+        
+        if (userIds.length > 0) {
+          const { data: profilesData } = await supabase
+            .from('profiles')
+            .select('user_id, ime, prezime')
+            .in('user_id', userIds);
+          
+          if (profilesData) {
+            profilesMap = profilesData.reduce((acc, profile) => {
+              acc[profile.user_id] = profile;
+              return acc;
+            }, {} as Record<string, any>);
+          }
+        }
+
+        const formattedAppointments = data.map(apt => {
+          // Extract guest info from notes if user_id is null
+          let guestName = '';
+          let guestSurname = '';
+          
+          if (!apt.user_id && apt.napomene) {
+            const nameMatch = apt.napomene.match(/Ime:\s*(.+)/);
+            const surnameMatch = apt.napomene.match(/Prezime:\s*(.+)/);
+            if (nameMatch) guestName = nameMatch[1].trim();
+            if (surnameMatch) guestSurname = surnameMatch[1].trim();
+          }
+
+          return {
+            ...apt,
+            user: apt.user_id ? (profilesMap[apt.user_id] || {}) : {
+              ime: guestName,
+              prezime: guestSurname
+            }
+          };
+        });
+        
         setAppointments(formattedAppointments);
       }
     }
@@ -907,8 +940,11 @@ export default function DoctorDashboard() {
                         <div className="space-y-2">
                           <div className="flex items-center gap-4">
                             <h3 className="font-semibold">
-                              {appointment.user.ime} {appointment.user.prezime}
+                              {appointment.user.ime || 'Gost'} {appointment.user.prezime || ''}
                             </h3>
+                            {!appointment.user_id && (
+                              <Badge variant="outline">Gost termin</Badge>
+                            )}
                             <Badge variant={
                               appointment.status === 'zakazan' ? 'default' :
                               appointment.status === 'potvrdjen' ? 'default' :
@@ -926,7 +962,7 @@ export default function DoctorDashboard() {
                             <strong>Razlog:</strong> {appointment.razlog}
                           </p>
                           {appointment.napomene && (
-                            <p className="text-sm">
+                            <p className="text-sm whitespace-pre-line">
                               <strong>Napomene:</strong> {appointment.napomene}
                             </p>
                           )}
