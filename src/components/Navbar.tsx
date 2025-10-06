@@ -19,20 +19,36 @@ export function Navbar() {
 
   const fetchUserRole = async () => {
     if (!user) return;
-    
     try {
-      const { data, error } = await supabase
+      // Try profiles first
+      const { data: prof } = await supabase
         .from('profiles')
         .select('role')
         .eq('user_id', user.id)
-        .single();
-      
-      if (error) {
-        console.error('Error fetching user role:', error);
+        .maybeSingle();
+
+      if (prof?.role) {
+        setUserRole(prof.role);
         return;
       }
-      
-      setUserRole(data?.role || null);
+
+      // Fallbacks by email (UI convenience only; RLS still enforced server-side)
+      if (user.email) {
+        const [{ data: doc }, { data: clinic }] = await Promise.all([
+          supabase.from('doktori').select('id').eq('email', user.email).maybeSingle(),
+          supabase.from('klinike').select('id').eq('email', user.email).maybeSingle()
+        ]);
+        if (doc) {
+          setUserRole('doctor');
+          return;
+        }
+        if (clinic) {
+          setUserRole('clinic');
+          return;
+        }
+      }
+
+      setUserRole(null);
     } catch (error) {
       console.error('Error in fetchUserRole:', error);
     }

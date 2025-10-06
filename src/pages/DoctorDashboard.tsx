@@ -135,17 +135,33 @@ export default function DoctorDashboard() {
   const checkDoctorStatus = async () => {
     if (!user) return;
 
-    const { data } = await supabase
+    // Primary: read role from profiles (RLS allows own profile)
+    const { data: profileRow } = await supabase
       .from('profiles')
       .select('role')
       .eq('user_id', user.id)
-      .single();
+      .maybeSingle();
 
-    if (data?.role === 'doctor') {
+    if (profileRow?.role === 'doctor') {
       setIsDoctor(true);
-    } else {
-      setLoading(false);
+      return;
     }
+
+    // Fallback: if doctor exists with this email, treat as doctor (UI access only; RLS still protects data)
+    if (user.email) {
+      const { data: doc } = await supabase
+        .from('doktori')
+        .select('id')
+        .eq('email', user.email)
+        .maybeSingle();
+
+      if (doc) {
+        setIsDoctor(true);
+        return;
+      }
+    }
+
+    setLoading(false);
   };
 
   const fetchDoctorData = async () => {
