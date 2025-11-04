@@ -43,7 +43,7 @@ interface TimeSlotPickerProps {
   onTimeSelect: (time: string) => void;
 }
 
-const dayNames = ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'cetvrtak', 'petak', 'subota'];
+const dayNames = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
 
 export function TimeSlotPicker({
   workingHours,
@@ -66,6 +66,12 @@ export function TimeSlotPicker({
   }, [selectedDate, workingHours, breaks, holidays, bookedSlots, slotDuration]);
 
   const calculateAvailableSlots = (date: Date) => {
+    // Check if workingHours is empty or null
+    if (!workingHours || Object.keys(workingHours).length === 0) {
+      setAvailableSlots([]);
+      return;
+    }
+
     const dayName = dayNames[date.getDay()];
     const daySchedule = workingHours[dayName];
 
@@ -182,7 +188,11 @@ export function TimeSlotPicker({
       {selectedDate && (
         <div>
           <Label>Dostupni termini</Label>
-          {availableSlots.length === 0 ? (
+          {!workingHours || Object.keys(workingHours).length === 0 ? (
+            <p className="text-sm text-muted-foreground mt-2">
+              Doktor nema definisano radno vrijeme. Molimo kontaktirajte direktno telefonom.
+            </p>
+          ) : availableSlots.length === 0 ? (
             <p className="text-sm text-muted-foreground mt-2">Nema dostupnih termina za izabrani datum.</p>
           ) : (
             <div className="grid grid-cols-4 gap-2 mt-2">

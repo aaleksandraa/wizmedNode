@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +9,7 @@ import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
-import { Calendar, UserPlus, LogIn } from 'lucide-react';
+import { Calendar, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
 
 interface GuestBookingDialogProps {
   open: boolean;
@@ -34,6 +33,7 @@ export function GuestBookingDialog({
   const { toast } = useToast();
   const navigate = useNavigate();
   const [loading, setLoading] = useState(false);
+  const [step, setStep] = useState<'choice' | 'guest' | 'login'>('choice');
   const [selectedDate, setSelectedDate] = useState<Date | undefined>();
   const [selectedTime, setSelectedTime] = useState('');
   const [selectedService, setSelectedService] = useState<string>('');
@@ -111,29 +111,77 @@ export function GuestBookingDialog({
   };
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(isOpen) => {
+      onOpenChange(isOpen);
+      if (!isOpen) setStep('choice'); // Reset to choice when closed
+    }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Zakažite termin kod {doctorName}</DialogTitle>
+          <DialogTitle>
+            {step === 'choice' && 'Zakažite termin'}
+            {step === 'guest' && 'Zakazivanje kao gost'}
+          </DialogTitle>
         </DialogHeader>
 
-        <Tabs defaultValue="guest" className="w-full">
-          <TabsList className="grid w-full grid-cols-3">
-            <TabsTrigger value="guest">
-              <Calendar className="w-4 h-4 mr-2" />
-              Kao gost
-            </TabsTrigger>
-            <TabsTrigger value="login" onClick={() => navigate('/auth')}>
-              <LogIn className="w-4 h-4 mr-2" />
-              Prijava
-            </TabsTrigger>
-            <TabsTrigger value="register" onClick={() => navigate('/auth')}>
-              <UserPlus className="w-4 h-4 mr-2" />
-              Registracija
-            </TabsTrigger>
-          </TabsList>
+        {step === 'choice' && (
+          <div className="space-y-4 py-6">
+            <p className="text-center text-muted-foreground mb-6">
+              Izaberite kako želite da zakažete termin kod {doctorName}
+            </p>
+            <div className="grid gap-3">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full h-auto py-4"
+                onClick={() => setStep('guest')}
+              >
+                <Calendar className="w-5 h-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-semibold">Zakaži kao gost</div>
+                  <div className="text-sm text-muted-foreground">Brzo zakazivanje bez registracije</div>
+                </div>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full h-auto py-4"
+                onClick={() => navigate('/auth')}
+              >
+                <LogIn className="w-5 h-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-semibold">Prijavi se</div>
+                  <div className="text-sm text-muted-foreground">Ako već imaš nalog</div>
+                </div>
+              </Button>
+              
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full h-auto py-4"
+                onClick={() => navigate('/auth')}
+              >
+                <UserPlus className="w-5 h-5 mr-3" />
+                <div className="text-left">
+                  <div className="font-semibold">Registruj se</div>
+                  <div className="text-sm text-muted-foreground">Kreiraj nalog za praćenje termina</div>
+                </div>
+              </Button>
+            </div>
+          </div>
+        )}
 
-          <TabsContent value="guest" className="space-y-4">
+        {step === 'guest' && (
+          <div>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setStep('choice')}
+              className="mb-4"
+            >
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Nazad
+            </Button>
             <form onSubmit={handleGuestBooking} className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
@@ -241,8 +289,8 @@ export function GuestBookingDialog({
                 {loading ? 'Zakazujem...' : 'Zakaži termin'}
               </Button>
             </form>
-          </TabsContent>
-        </Tabs>
+          </div>
+        )}
       </DialogContent>
     </Dialog>
   );
