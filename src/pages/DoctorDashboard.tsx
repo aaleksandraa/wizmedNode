@@ -235,18 +235,17 @@ export default function DoctorDashboard() {
         .order('datum_vrijeme', { ascending: true });
 
       if (data && !error) {
-        // Fetch profiles for appointments that have user_id
-        const userIds = data.filter(apt => apt.user_id).map(apt => apt.user_id);
+        // Use security definer function to fetch patient profiles
         let profilesMap: Record<string, any> = {};
         
-        if (userIds.length > 0) {
+        if (user.email) {
           const { data: profilesData } = await supabase
-            .from('profiles')
-            .select('user_id, ime, prezime')
-            .in('user_id', userIds);
+            .rpc('get_patient_info_for_doctor_appointments', {
+              doctor_email_param: user.email
+            });
           
           if (profilesData) {
-            profilesMap = profilesData.reduce((acc, profile) => {
+            profilesMap = profilesData.reduce((acc: Record<string, any>, profile: any) => {
               acc[profile.user_id] = profile;
               return acc;
             }, {} as Record<string, any>);

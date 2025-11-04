@@ -400,9 +400,14 @@ export type Database = {
         }
         Returns: string
       }
-      current_user_email: {
-        Args: Record<PropertyKey, never>
-        Returns: string
+      current_user_email: { Args: never; Returns: string }
+      get_patient_info_for_doctor_appointments: {
+        Args: { doctor_email_param: string }
+        Returns: {
+          ime: string
+          prezime: string
+          user_id: string
+        }[]
       }
       has_role: {
         Args: {
@@ -411,10 +416,7 @@ export type Database = {
         }
         Returns: boolean
       }
-      is_admin: {
-        Args: { _user_id: string }
-        Returns: boolean
-      }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "admin" | "doctor" | "patient"
