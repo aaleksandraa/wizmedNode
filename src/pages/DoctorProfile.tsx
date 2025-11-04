@@ -13,6 +13,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MapPin, Phone, Star, Clock, Calendar, ArrowLeft, MessageSquare, Award } from 'lucide-react';
 import { useToast } from '@/components/ui/use-toast';
 import { BookAppointmentForm } from '@/components/BookAppointmentForm';
+import { GuestBookingDialog } from '@/components/GuestBookingDialog';
 import { MapView } from '@/components/MapView';
 import { Helmet } from 'react-helmet-async';
 
@@ -52,7 +53,10 @@ export default function DoctorProfile() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [showBooking, setShowBooking] = useState(false);
+  const [showGuestBooking, setShowGuestBooking] = useState(false);
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [services, setServices] = useState<any[]>([]);
+  const [bookedSlots, setBookedSlots] = useState<any[]>([]);
   const [newReview, setNewReview] = useState({
     ocjena: 5,
     komentar: ''
@@ -62,8 +66,36 @@ export default function DoctorProfile() {
     if (id) {
       fetchDoctor();
       fetchReviews();
+      fetchServices();
+      fetchBookedSlots();
     }
   }, [id]);
+
+  const fetchServices = async () => {
+    if (!id) return;
+    const { data } = await supabase
+      .from('usluge')
+      .select('*')
+      .eq('doktor_id', id)
+      .eq('aktivan', true);
+    
+    if (data) {
+      setServices(data);
+    }
+  };
+
+  const fetchBookedSlots = async () => {
+    if (!id) return;
+    const { data } = await supabase
+      .from('termini')
+      .select('datum_vrijeme, trajanje_minuti')
+      .eq('doktor_id', id)
+      .in('status', ['zakazan', 'potvrden']);
+    
+    if (data) {
+      setBookedSlots(data);
+    }
+  };
 
   const fetchDoctor = async () => {
     if (!id) return;
@@ -388,7 +420,7 @@ export default function DoctorProfile() {
                             Zakaži online
                           </Button>
                         </DialogTrigger>
-                        <DialogContent>
+                        <DialogContent className="max-w-2xl">
                           <DialogHeader>
                             <DialogTitle>
                               Zakažite termin kod Dr. {doctor.ime} {doctor.prezime}
@@ -402,12 +434,27 @@ export default function DoctorProfile() {
                         </DialogContent>
                       </Dialog>
                     ) : (
-                      <Link to="/auth">
-                        <Button variant="medical" className="w-full" size="lg">
-                          <Calendar className="w-5 h-5 mr-2" />
-                          Prijavite se za rezervaciju
-                        </Button>
-                      </Link>
+                      <Button 
+                        variant="medical" 
+                        className="w-full" 
+                        size="lg"
+                        onClick={() => setShowGuestBooking(true)}
+                      >
+                        <Calendar className="w-5 h-5 mr-2" />
+                        Zakaži termin
+                      </Button>
+                    )}
+
+                    {!user && (
+                      <GuestBookingDialog
+                        open={showGuestBooking}
+                        onOpenChange={setShowGuestBooking}
+                        doctorId={doctor.id}
+                        doctorName={`${doctor.ime} ${doctor.prezime}`}
+                        doctorData={doctor}
+                        services={services}
+                        bookedSlots={bookedSlots}
+                      />
                     )}
                   </>
                 ) : (

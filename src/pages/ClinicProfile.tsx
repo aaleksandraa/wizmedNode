@@ -249,6 +249,14 @@ export default function ClinicProfile() {
                               </div>
                             )}
                           </div>
+                          <Button 
+                            variant="outline" 
+                            size="sm" 
+                            className="mt-3 w-full"
+                            onClick={() => navigate(`/doctor/${doctor.id}`)}
+                          >
+                            Vidi profil
+                          </Button>
                         </div>
                       </div>
                     </Card>
