@@ -120,20 +120,25 @@ export default function DoctorProfile() {
 
     const { data } = await supabase
       .from('ocjene')
-      .select(`
-        id,
-        ocjena,
-        komentar,
-        created_at,
-        profiles!ocjene_user_id_fkey (ime, prezime)
-      `)
+      .select('id, ocjena, komentar, created_at, user_id')
       .eq('doktor_id', id)
       .order('created_at', { ascending: false });
 
-    setReviews(data?.map(review => ({
-      ...review,
-      user: review.profiles || {}
-    })) || []);
+    if (data) {
+      // Fetch user profiles separately
+      const userIds = data.map(r => r.user_id).filter(Boolean);
+      const { data: profiles } = await supabase
+        .from('profiles')
+        .select('user_id, ime, prezime')
+        .in('user_id', userIds);
+
+      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
+
+      setReviews(data.map(review => ({
+        ...review,
+        user: profileMap.get(review.user_id) || { ime: 'Anoniman', prezime: 'korisnik' }
+      })));
+    }
   };
 
   const handleSubmitReview = async (e: React.FormEvent) => {
@@ -348,7 +353,11 @@ export default function DoctorProfile() {
                               value={newReview.komentar}
                               onChange={(e) => setNewReview(prev => ({...prev, komentar: e.target.value}))}
                               rows={4}
+                              maxLength={500}
                             />
+                            <p className="text-xs text-muted-foreground mt-1">
+                              {newReview.komentar.length}/500 karaktera
+                            </p>
                           </div>
                           <Button type="submit" variant="medical" className="w-full">
                             Pošalji recenziju
@@ -360,41 +369,106 @@ export default function DoctorProfile() {
                 </div>
               </CardHeader>
               <CardContent>
+                {/* Rating Summary */}
+                {reviews.length > 0 && (
+                  <div className="mb-8 pb-6 border-b">
+                    <div className="flex items-center gap-8">
+                      <div className="text-center">
+                        <div className="text-5xl font-bold mb-2">{doctor.ocjena?.toFixed(1) || '0.0'}</div>
+                        <div className="flex items-center justify-center mb-2">
+                          {[...Array(5)].map((_, i) => (
+                            <Star
+                              key={i}
+                              className={`w-5 h-5 ${
+                                i < Math.round(doctor.ocjena || 0)
+                                  ? 'fill-yellow-400 text-yellow-400'
+                                  : 'text-gray-300'
+                              }`}
+                            />
+                          ))}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {doctor.broj_ocjena} {doctor.broj_ocjena === 1 ? 'ocjena' : 'ocjena'}
+                        </p>
+                      </div>
+                      
+                      <div className="flex-1 space-y-2">
+                        {[5, 4, 3, 2, 1].map((rating) => {
+                          const count = reviews.filter(r => r.ocjena === rating).length;
+                          const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
+                          return (
+                            <div key={rating} className="flex items-center gap-3">
+                              <span className="text-sm w-12 text-muted-foreground">{rating} ⭐</span>
+                              <div className="flex-1 h-2 bg-muted rounded-full overflow-hidden">
+                                <div
+                                  className="h-full bg-yellow-400 transition-all"
+                                  style={{ width: `${percentage}%` }}
+                                />
+                              </div>
+                              <span className="text-sm w-12 text-right text-muted-foreground">{count}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Reviews List */}
                 {reviews.length === 0 ? (
-                  <p className="text-center text-muted-foreground py-8">
-                    Nema još recenzija za ovog doktora
-                  </p>
+                  <div className="text-center py-12">
+                    <MessageSquare className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                    <p className="text-lg font-semibold mb-2">Nema još recenzija</p>
+                    <p className="text-muted-foreground mb-6">
+                      Budite prvi koji će ocijeniti ovog doktora
+                    </p>
+                    {user && (
+                      <Button variant="outline" onClick={() => setShowReviewForm(true)}>
+                        <Award className="w-4 h-4 mr-2" />
+                        Napišite recenziju
+                      </Button>
+                    )}
+                  </div>
                 ) : (
                   <div className="space-y-6">
                     {reviews.map((review) => (
-                      <div key={review.id} className="border-b border-border pb-4 last:border-b-0">
-                        <div className="flex justify-between items-start mb-2">
-                          <div>
-                            <div className="flex items-center gap-2 mb-1">
+                      <div key={review.id} className="border-b border-border pb-6 last:border-b-0 last:pb-0">
+                        <div className="flex items-start gap-3 mb-3">
+                          <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold flex-shrink-0">
+                            {review.user?.ime?.[0] || 'A'}{review.user?.prezime?.[0] || 'K'}
+                          </div>
+                          <div className="flex-1">
+                            <div className="font-semibold mb-1">
+                              {review.user?.ime} {review.user?.prezime}
+                            </div>
+                            <div className="flex items-center gap-2 mb-2">
                               <div className="flex items-center">
                                 {[...Array(5)].map((_, i) => (
                                   <Star
                                     key={i}
                                     className={`w-4 h-4 ${
                                       i < review.ocjena
-                                        ? 'fill-medical-warning text-medical-warning'
-                                        : 'text-muted-foreground'
+                                        ? 'fill-yellow-400 text-yellow-400'
+                                        : 'text-gray-300'
                                     }`}
                                   />
                                 ))}
                               </div>
-                              <span className="font-medium">
-                                {review.user?.ime} {review.user?.prezime}
+                              <span className="text-sm text-muted-foreground">
+                                {new Date(review.created_at).toLocaleDateString('sr-Latn-BA', {
+                                  year: 'numeric',
+                                  month: 'long',
+                                  day: 'numeric'
+                                })}
                               </span>
                             </div>
-                            <p className="text-sm text-muted-foreground">
-                              {new Date(review.created_at).toLocaleDateString('hr-HR')}
-                            </p>
+                            {review.komentar && (
+                              <p className="text-muted-foreground leading-relaxed">
+                                {review.komentar}
+                              </p>
+                            )}
                           </div>
                         </div>
-                        {review.komentar && (
-                          <p className="text-muted-foreground">{review.komentar}</p>
-                        )}
                       </div>
                     ))}
                   </div>
