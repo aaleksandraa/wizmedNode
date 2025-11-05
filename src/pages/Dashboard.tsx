@@ -4,7 +4,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, User, Phone, FileText } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, Phone, FileText, X } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 
@@ -31,6 +32,7 @@ interface Profile {
 
 export default function Dashboard() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,6 +109,31 @@ export default function Dashboard() {
     }
   };
 
+  const cancelAppointment = async (appointmentId: string) => {
+    const { error } = await supabase
+      .from('termini')
+      .update({ status: 'otkazan' })
+      .eq('id', appointmentId);
+
+    if (error) {
+      toast({
+        title: "Greška",
+        description: "Nije moguće otkazati termin",
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Uspjeh",
+        description: "Termin je uspješno otkazan"
+      });
+      fetchAppointments();
+    }
+  };
+
+  const canCancelAppointment = (status: string) => {
+    return status !== 'otkazan' && status !== 'zavrshen';
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -176,9 +203,22 @@ export default function Dashboard() {
                       </CardTitle>
                       <p className="text-muted-foreground">{appointment.doktor.specijalnost}</p>
                     </div>
-                    <Badge variant={getStatusVariant(appointment.status)}>
-                      {getStatusText(appointment.status)}
-                    </Badge>
+                    <div className="flex items-center gap-2">
+                      <Badge variant={getStatusVariant(appointment.status)}>
+                        {getStatusText(appointment.status)}
+                      </Badge>
+                      {canCancelAppointment(appointment.status) && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => cancelAppointment(appointment.id)}
+                          className="text-destructive hover:text-destructive"
+                        >
+                          <X className="w-4 h-4 mr-1" />
+                          Otkaži
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </CardHeader>
                 <CardContent>

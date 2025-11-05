@@ -984,20 +984,35 @@ export default function DoctorDashboard() {
                         </div>
                         
                         <div className="flex gap-2">
-                          <Button
-                            size="sm"
-                            variant="outline"
-                            onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}
-                          >
-                            Potvrdi
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="destructive"
-                            onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}
-                          >
-                            Otkaži
-                          </Button>
+                          {appointment.status !== 'otkazan' && appointment.status !== 'zavrshen' && (
+                            <>
+                              {appointment.status !== 'potvrdjen' && (
+                                <Button
+                                  size="sm"
+                                  variant="outline"
+                                  onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}
+                                >
+                                  Potvrdi
+                                </Button>
+                              )}
+                              <Button
+                                size="sm"
+                                variant="destructive"
+                                onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}
+                              >
+                                Otkaži
+                              </Button>
+                            </>
+                          )}
+                          {appointment.status !== 'zavrshen' && appointment.status !== 'otkazan' && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}
+                            >
+                              Završi
+                            </Button>
+                          )}
                         </div>
                       </div>
                     </CardContent>
