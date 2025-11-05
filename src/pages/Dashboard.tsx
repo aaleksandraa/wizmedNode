@@ -4,10 +4,12 @@ import { supabase } from '@/integrations/supabase/client';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Calendar, Clock, MapPin, User, Phone, FileText, X } from 'lucide-react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Calendar, Clock, MapPin, User, Phone, FileText, X, CalendarClock } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
+import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 
 interface Appointment {
   id: string;
@@ -15,6 +17,7 @@ interface Appointment {
   razlog: string;
   napomene?: string;
   status: string;
+  doktor_id: string;
   doktor: {
     ime: string;
     prezime: string;
@@ -36,6 +39,14 @@ export default function Dashboard() {
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
+  
+  // Reschedule dialog state
+  const [showReschedule, setShowReschedule] = useState(false);
+  const [rescheduleAppointment, setRescheduleAppointment] = useState<Appointment | null>(null);
+  const [newDate, setNewDate] = useState<Date | null>(null);
+  const [newTime, setNewTime] = useState<string>('');
+  const [doctorData, setDoctorData] = useState<any>(null);
+  const [bookedSlots, setBookedSlots] = useState<Array<{ datum_vrijeme: string; trajanje_minuti: number }>>([]);
 
   useEffect(() => {
     if (user) {
@@ -67,6 +78,7 @@ export default function Dashboard() {
         razlog,
         napomene,
         status,
+        doktor_id,
         doktori (
           ime,
           prezime,
@@ -132,6 +144,74 @@ export default function Dashboard() {
 
   const canCancelAppointment = (status: string) => {
     return status !== 'otkazan' && status !== 'zavrshen';
+  };
+
+  const openReschedule = async (appointment: Appointment) => {
+    setRescheduleAppointment(appointment);
+    setNewDate(null);
+    setNewTime('');
+    
+    // Fetch doctor data
+    const { data: doctor } = await supabase
+      .from('doktori')
+      .select('*')
+      .eq('id', appointment.doktor_id)
+      .single();
+    
+    if (doctor) {
+      setDoctorData(doctor);
+      
+      // Fetch booked slots for this doctor
+      const { data: slots } = await supabase
+        .from('termini')
+        .select('datum_vrijeme, trajanje_minuti')
+        .eq('doktor_id', appointment.doktor_id)
+        .neq('id', appointment.id) // Exclude current appointment
+        .in('status', ['zakazan', 'potvrdjen']);
+      
+      setBookedSlots(slots || []);
+    }
+    
+    setShowReschedule(true);
+  };
+
+  const handleReschedule = async () => {
+    if (!rescheduleAppointment || !newDate || !newTime) {
+      toast({
+        title: "Greška",
+        description: "Morate odabrati novi datum i vrijeme",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const [hours, minutes] = newTime.split(':');
+    const newDateTime = new Date(newDate);
+    newDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
+
+    const { error } = await supabase
+      .from('termini')
+      .update({ 
+        datum_vrijeme: newDateTime.toISOString(),
+        status: 'zakazan' // Reset status to scheduled
+      })
+      .eq('id', rescheduleAppointment.id);
+
+    if (error) {
+      toast({
+        title: "Greška",
+        description: "Nije moguće promijeniti termin",
+        variant: "destructive"
+      });
+    } else {
+      toast({
+        title: "Uspjeh",
+        description: "Termin je uspješno promijenjen"
+      });
+      setShowReschedule(false);
+      setRescheduleAppointment(null);
+      fetchAppointments();
+    }
   };
 
   if (loading) {
@@ -208,15 +288,25 @@ export default function Dashboard() {
                         {getStatusText(appointment.status)}
                       </Badge>
                       {canCancelAppointment(appointment.status) && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => cancelAppointment(appointment.id)}
-                          className="text-destructive hover:text-destructive"
-                        >
-                          <X className="w-4 h-4 mr-1" />
-                          Otkaži
-                        </Button>
+                        <>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => openReschedule(appointment)}
+                          >
+                            <CalendarClock className="w-4 h-4 mr-1" />
+                            Promijeni
+                          </Button>
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            onClick={() => cancelAppointment(appointment.id)}
+                            className="text-destructive hover:text-destructive"
+                          >
+                            <X className="w-4 h-4 mr-1" />
+                            Otkaži
+                          </Button>
+                        </>
                       )}
                     </div>
                   </div>
@@ -266,6 +356,61 @@ export default function Dashboard() {
           </div>
         )}
       </div>
+
+      {/* Reschedule Dialog */}
+      <Dialog open={showReschedule} onOpenChange={setShowReschedule}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Promijeni termin</DialogTitle>
+          </DialogHeader>
+          
+          {rescheduleAppointment && doctorData && (
+            <div className="space-y-4">
+              <div className="p-4 bg-muted rounded-lg">
+                <p className="text-sm text-muted-foreground mb-1">Trenutni termin:</p>
+                <p className="font-semibold">
+                  {format(new Date(rescheduleAppointment.datum_vrijeme), 'dd.MM.yyyy. HH:mm')}
+                </p>
+                <p className="text-sm mt-2">
+                  Dr. {rescheduleAppointment.doktor.ime} {rescheduleAppointment.doktor.prezime}
+                </p>
+              </div>
+
+              <div>
+                <h3 className="font-semibold mb-3">Odaberite novi datum i vrijeme:</h3>
+                <TimeSlotPicker
+                  selectedDate={newDate}
+                  selectedTime={newTime}
+                  onDateSelect={setNewDate}
+                  onTimeSelect={setNewTime}
+                  workingHours={doctorData.radno_vrijeme || {}}
+                  breaks={doctorData.pauze || []}
+                  holidays={doctorData.odmori || []}
+                  bookedSlots={bookedSlots}
+                  slotDuration={doctorData.slot_trajanje_minuti || 30}
+                />
+              </div>
+
+              <div className="flex gap-2 pt-4">
+                <Button
+                  onClick={handleReschedule}
+                  disabled={!newDate || !newTime}
+                  className="flex-1"
+                >
+                  Potvrdi novu rezervaciju
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={() => setShowReschedule(false)}
+                  className="flex-1"
+                >
+                  Otkaži
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
