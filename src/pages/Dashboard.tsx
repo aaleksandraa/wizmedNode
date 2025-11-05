@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Calendar, Clock, MapPin, User, Phone, FileText, X, CalendarClock } from 'lucide-react';
+import { Calendar, Clock, MapPin, User, Phone, FileText, X, CalendarClock, Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { format } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { TimeSlotPicker } from '@/components/TimeSlotPicker';
+import { RateAppointmentDialog } from '@/components/RateAppointmentDialog';
 
 interface Appointment {
   id: string;
@@ -47,6 +48,10 @@ export default function Dashboard() {
   const [newTime, setNewTime] = useState<string>('');
   const [doctorData, setDoctorData] = useState<any>(null);
   const [bookedSlots, setBookedSlots] = useState<Array<{ datum_vrijeme: string; trajanje_minuti: number }>>([]);
+  
+  // Rating dialog state
+  const [showRating, setShowRating] = useState(false);
+  const [ratingAppointment, setRatingAppointment] = useState<Appointment | null>(null);
 
   useEffect(() => {
     if (user) {
@@ -214,6 +219,11 @@ export default function Dashboard() {
     }
   };
 
+  const openRatingDialog = (appointment: Appointment) => {
+    setRatingAppointment(appointment);
+    setShowRating(true);
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -287,6 +297,17 @@ export default function Dashboard() {
                       <Badge variant={getStatusVariant(appointment.status)}>
                         {getStatusText(appointment.status)}
                       </Badge>
+                      {appointment.status === 'zavrshen' && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => openRatingDialog(appointment)}
+                          className="text-yellow-600 hover:text-yellow-700"
+                        >
+                          <Star className="w-4 h-4 mr-1" />
+                          Ocijenite
+                        </Button>
+                      )}
                       {canCancelAppointment(appointment.status) && (
                         <>
                           <Button
@@ -411,6 +432,19 @@ export default function Dashboard() {
           )}
         </DialogContent>
       </Dialog>
+
+      {/* Rating Dialog */}
+      {ratingAppointment && user && (
+        <RateAppointmentDialog
+          open={showRating}
+          onOpenChange={setShowRating}
+          doctorId={ratingAppointment.doktor_id}
+          doctorName={`Dr. ${ratingAppointment.doktor.ime} ${ratingAppointment.doktor.prezime}`}
+          userId={user.id}
+          appointmentId={ratingAppointment.id}
+          onSuccess={fetchAppointments}
+        />
+      )}
     </div>
   );
 }
