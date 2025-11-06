@@ -4,7 +4,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { DoctorCard } from "@/components/DoctorCard";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Search, Filter } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Search, Filter, Star, SlidersHorizontal, X } from "lucide-react";
 
 interface Doctor {
   id: string;
@@ -39,8 +41,11 @@ export function FeaturedDoctors() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedSpecialty, setSelectedSpecialty] = useState('all');
   const [selectedCity, setSelectedCity] = useState('all');
+  const [minRating, setMinRating] = useState<number>(0);
+  const [sortBy, setSortBy] = useState<'rating' | 'name' | 'reviews'>('rating');
   const [specialties, setSpecialties] = useState<string[]>([]);
   const [cities, setCities] = useState<string[]>([]);
+  const [showFilters, setShowFilters] = useState(false);
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
 
@@ -57,7 +62,7 @@ export function FeaturedDoctors() {
 
   useEffect(() => {
     filterDoctors();
-  }, [doctors, searchTerm, selectedSpecialty, selectedCity]);
+  }, [doctors, searchTerm, selectedSpecialty, selectedCity, minRating, sortBy]);
 
   async function fetchFeaturedDoctors() {
     try {
@@ -114,8 +119,36 @@ export function FeaturedDoctors() {
       filtered = filtered.filter(doctor => doctor.location === selectedCity);
     }
 
+    if (minRating > 0) {
+      filtered = filtered.filter(doctor => doctor.rating >= minRating);
+    }
+
+    // Sort results
+    filtered = [...filtered].sort((a, b) => {
+      switch (sortBy) {
+        case 'rating':
+          return b.rating - a.rating;
+        case 'name':
+          return a.name.localeCompare(b.name);
+        case 'reviews':
+          return b.reviewCount - a.reviewCount;
+        default:
+          return 0;
+      }
+    });
+
     setFilteredDoctors(filtered);
   }
+
+  const clearFilters = () => {
+    setSearchTerm('');
+    setSelectedSpecialty('all');
+    setSelectedCity('all');
+    setMinRating(0);
+    setSortBy('rating');
+  };
+
+  const hasActiveFilters = searchTerm || selectedSpecialty !== 'all' || selectedCity !== 'all' || minRating > 0;
 
   if (loading) {
     return (
@@ -147,53 +180,162 @@ export function FeaturedDoctors() {
             Pronađite svog doktora
           </h2>
           <p className="text-xl text-muted-foreground">
-            Pretražite po specijalnosti, gradu ili imenu
+            Pretražite po specijalnosti, gradu, imenu ili ocjeni
           </p>
         </div>
 
-        {/* Filters */}
+        {/* Search and Filter Toggle */}
         <div className="mb-8 space-y-4">
-          <div className="relative">
-            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input
-              placeholder="Pretražite po imenu ili specijalnosti..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="pl-10"
-            />
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+              <Input
+                placeholder="Pretražite po imenu ili specijalnosti..."
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="pl-10"
+              />
+            </div>
+            <Button
+              variant="outline"
+              onClick={() => setShowFilters(!showFilters)}
+              className="flex items-center gap-2"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              Filteri
+              {hasActiveFilters && (
+                <Badge variant="default" className="ml-1 h-5 w-5 rounded-full p-0 flex items-center justify-center">
+                  !
+                </Badge>
+              )}
+            </Button>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
-              <SelectTrigger>
-                <SelectValue placeholder="Sve specijalnosti" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Sve specijalnosti</SelectItem>
-                {specialties.map(spec => (
-                  <SelectItem key={spec} value={spec}>{spec}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+          {/* Expandable Filters */}
+          {showFilters && (
+            <div className="bg-card border border-border rounded-lg p-4 space-y-4 animate-in slide-in-from-top-2">
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Specijalnost</label>
+                  <Select value={selectedSpecialty} onValueChange={setSelectedSpecialty}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sve specijalnosti" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Sve specijalnosti</SelectItem>
+                      {specialties.map(spec => (
+                        <SelectItem key={spec} value={spec}>{spec}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
-            <Select value={selectedCity} onValueChange={setSelectedCity}>
-              <SelectTrigger>
-                <SelectValue placeholder="Svi gradovi" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="all">Svi gradovi</SelectItem>
-                {cities.map(city => (
-                  <SelectItem key={city} value={city}>{city}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Grad</label>
+                  <Select value={selectedCity} onValueChange={setSelectedCity}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Svi gradovi" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Svi gradovi</SelectItem>
+                      {cities.map(city => (
+                        <SelectItem key={city} value={city}>{city}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Minimalna ocjena</label>
+                  <Select value={minRating.toString()} onValueChange={(val) => setMinRating(Number(val))}>
+                    <SelectTrigger>
+                      <SelectValue placeholder="Sve ocjene" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="0">Sve ocjene</SelectItem>
+                      <SelectItem value="4">
+                        <div className="flex items-center gap-1">
+                          4+ <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="4.5">
+                        <div className="flex items-center gap-1">
+                          4.5+ <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                        </div>
+                      </SelectItem>
+                      <SelectItem value="4.8">
+                        <div className="flex items-center gap-1">
+                          4.8+ <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                        </div>
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <div className="flex items-center gap-2">
+                  <label className="text-sm font-medium">Sortiraj po:</label>
+                  <Select value={sortBy} onValueChange={(val) => setSortBy(val as 'rating' | 'name' | 'reviews')}>
+                    <SelectTrigger className="w-[180px]">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="rating">Ocjena (najviša)</SelectItem>
+                      <SelectItem value="reviews">Broj recenzija</SelectItem>
+                      <SelectItem value="name">Ime (A-Z)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                
+                {hasActiveFilters && (
+                  <Button variant="ghost" size="sm" onClick={clearFilters} className="flex items-center gap-1">
+                    <X className="h-4 w-4" />
+                    Očisti filtere
+                  </Button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Active Filters Summary */}
+          {hasActiveFilters && (
+            <div className="flex flex-wrap gap-2">
+              {searchTerm && (
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  Pretraga: {searchTerm}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setSearchTerm('')} />
+                </Badge>
+              )}
+              {selectedSpecialty !== 'all' && (
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  {selectedSpecialty}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setSelectedSpecialty('all')} />
+                </Badge>
+              )}
+              {selectedCity !== 'all' && (
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  {selectedCity}
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setSelectedCity('all')} />
+                </Badge>
+              )}
+              {minRating > 0 && (
+                <Badge variant="secondary" className="flex items-center gap-1">
+                  {minRating}+ <Star className="h-3 w-3 fill-yellow-500 text-yellow-500" />
+                  <X className="h-3 w-3 cursor-pointer" onClick={() => setMinRating(0)} />
+                </Badge>
+              )}
+            </div>
+          )}
         </div>
 
         {/* Results count */}
-        <div className="mb-6">
+        <div className="mb-6 flex items-center justify-between">
           <p className="text-muted-foreground">
             Pronađeno {filteredDoctors.length} od {doctors.length} doktora
+          </p>
+          <p className="text-sm text-muted-foreground">
+            Sortirano po: {sortBy === 'rating' ? 'Ocjena' : sortBy === 'name' ? 'Ime' : 'Broj recenzija'}
           </p>
         </div>
         
