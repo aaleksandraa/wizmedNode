@@ -5,9 +5,10 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
-import { Calendar, Clock, MapPin, User, Phone, FileText, X, CalendarClock, Star } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Calendar, Clock, MapPin, User, Phone, FileText, X, CalendarClock, Star, CheckCircle2, XCircle, History } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { format } from 'date-fns';
+import { format, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 import { RateAppointmentDialog } from '@/components/RateAppointmentDialog';
@@ -224,6 +225,31 @@ export default function Dashboard() {
     setShowRating(true);
   };
 
+  const getFilteredAppointments = (filter: 'upcoming' | 'past' | 'cancelled') => {
+    const now = new Date();
+    
+    switch (filter) {
+      case 'upcoming':
+        return appointments.filter(apt => 
+          (apt.status === 'zakazan' || apt.status === 'potvrden') && 
+          isFuture(new Date(apt.datum_vrijeme))
+        );
+      case 'past':
+        return appointments.filter(apt => 
+          apt.status === 'zavrshen' || 
+          (isPast(new Date(apt.datum_vrijeme)) && apt.status !== 'otkazan')
+        );
+      case 'cancelled':
+        return appointments.filter(apt => apt.status === 'otkazan');
+      default:
+        return appointments;
+    }
+  };
+
+  const upcomingCount = getFilteredAppointments('upcoming').length;
+  const pastCount = getFilteredAppointments('past').length;
+  const cancelledCount = getFilteredAppointments('cancelled').length;
+
   if (loading) {
     return (
       <div className="min-h-screen bg-background">
@@ -282,99 +308,283 @@ export default function Dashboard() {
             </CardContent>
           </Card>
         ) : (
-          <div className="grid gap-6">
-            {appointments.map((appointment) => (
-              <Card key={appointment.id} className="shadow-medium hover:shadow-strong transition-shadow">
-                <CardHeader>
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <CardTitle className="text-xl">
-                        Dr. {appointment.doktor.ime} {appointment.doktor.prezime}
-                      </CardTitle>
-                      <p className="text-muted-foreground">{appointment.doktor.specijalnost}</p>
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <Badge variant={getStatusVariant(appointment.status)}>
-                        {getStatusText(appointment.status)}
-                      </Badge>
-                      {appointment.status === 'zavrshen' && (
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={() => openRatingDialog(appointment)}
-                          className="text-yellow-600 hover:text-yellow-700"
-                        >
-                          <Star className="w-4 h-4 mr-1" />
-                          Ocijenite
-                        </Button>
-                      )}
-                      {canCancelAppointment(appointment.status) && (
-                        <>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => openReschedule(appointment)}
-                          >
-                            <CalendarClock className="w-4 h-4 mr-1" />
-                            Promijeni
-                          </Button>
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            onClick={() => cancelAppointment(appointment.id)}
-                            className="text-destructive hover:text-destructive"
-                          >
-                            <X className="w-4 h-4 mr-1" />
-                            Otkaži
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                <CardContent>
-                  <div className="grid md:grid-cols-2 gap-4">
-                    <div className="space-y-3">
-                      <div className="flex items-center gap-2 text-sm">
-                        <Calendar className="w-4 h-4 text-primary" />
-                        <span>{format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy.')}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Clock className="w-4 h-4 text-primary" />
-                        <span>{format(new Date(appointment.datum_vrijeme), 'HH:mm')}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <MapPin className="w-4 h-4 text-primary" />
-                        <span>{appointment.doktor.lokacija}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-sm">
-                        <Phone className="w-4 h-4 text-primary" />
-                        <span>{appointment.doktor.telefon}</span>
-                      </div>
-                    </div>
-                    <div className="space-y-3">
-                      <div className="flex items-start gap-2 text-sm">
-                        <FileText className="w-4 h-4 text-primary mt-0.5" />
-                        <div>
-                          <p className="font-medium">Razlog posjete:</p>
-                          <p className="text-muted-foreground">{appointment.razlog}</p>
-                        </div>
-                      </div>
-                      {appointment.napomene && (
-                        <div className="flex items-start gap-2 text-sm">
-                          <FileText className="w-4 h-4 text-primary mt-0.5" />
+          <Tabs defaultValue="upcoming" className="w-full">
+            <TabsList className="grid w-full grid-cols-3 mb-8">
+              <TabsTrigger value="upcoming" className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4" />
+                Nadolazeći ({upcomingCount})
+              </TabsTrigger>
+              <TabsTrigger value="past" className="flex items-center gap-2">
+                <History className="w-4 h-4" />
+                Prošli ({pastCount})
+              </TabsTrigger>
+              <TabsTrigger value="cancelled" className="flex items-center gap-2">
+                <XCircle className="w-4 h-4" />
+                Otkazani ({cancelledCount})
+              </TabsTrigger>
+            </TabsList>
+
+            <TabsContent value="upcoming">
+              {upcomingCount === 0 ? (
+                <Card className="text-center py-12">
+                  <CardContent>
+                    <Calendar className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">Nemate nadolazećih termina</h3>
+                    <p className="text-muted-foreground mb-6">
+                      Zakažite novi termin kod svog doktora
+                    </p>
+                    <Link to="/">
+                      <Button variant="medical">Zakaži termin</Button>
+                    </Link>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6">
+                  {getFilteredAppointments('upcoming').map((appointment) => (
+                    <Card key={appointment.id} className="shadow-medium hover:shadow-strong transition-shadow">
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
                           <div>
-                            <p className="font-medium">Napomene:</p>
-                            <p className="text-muted-foreground">{appointment.napomene}</p>
+                            <CardTitle className="text-xl">
+                              Dr. {appointment.doktor.ime} {appointment.doktor.prezime}
+                            </CardTitle>
+                            <p className="text-muted-foreground">{appointment.doktor.specijalnost}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={getStatusVariant(appointment.status)}>
+                              {getStatusText(appointment.status)}
+                            </Badge>
+                            {canCancelAppointment(appointment.status) && (
+                              <>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => openReschedule(appointment)}
+                                >
+                                  <CalendarClock className="w-4 h-4 mr-1" />
+                                  Promijeni
+                                </Button>
+                                <Button
+                                  variant="outline"
+                                  size="sm"
+                                  onClick={() => cancelAppointment(appointment.id)}
+                                  className="text-destructive hover:text-destructive"
+                                >
+                                  <X className="w-4 h-4 mr-1" />
+                                  Otkaži
+                                </Button>
+                              </>
+                            )}
                           </div>
                         </div>
-                      )}
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Calendar className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy.')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Clock className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'HH:mm')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <MapPin className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.lokacija}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Phone className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.telefon}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-3">
+                            <div className="flex items-start gap-2 text-sm">
+                              <FileText className="w-4 h-4 text-primary mt-0.5" />
+                              <div>
+                                <p className="font-medium">Razlog posjete:</p>
+                                <p className="text-muted-foreground">{appointment.razlog}</p>
+                              </div>
+                            </div>
+                            {appointment.napomene && (
+                              <div className="flex items-start gap-2 text-sm">
+                                <FileText className="w-4 h-4 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium">Napomene:</p>
+                                  <p className="text-muted-foreground">{appointment.napomene}</p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="past">
+              {pastCount === 0 ? (
+                <Card className="text-center py-12">
+                  <CardContent>
+                    <History className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">Nemate prošlih termina</h3>
+                    <p className="text-muted-foreground">
+                      Vaši završeni termini će se prikazati ovdje
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6">
+                  {getFilteredAppointments('past').map((appointment) => (
+                    <Card key={appointment.id} className="shadow-medium hover:shadow-strong transition-shadow">
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <CardTitle className="text-xl">
+                              Dr. {appointment.doktor.ime} {appointment.doktor.prezime}
+                            </CardTitle>
+                            <p className="text-muted-foreground">{appointment.doktor.specijalnost}</p>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Badge variant={getStatusVariant(appointment.status)}>
+                              {getStatusText(appointment.status)}
+                            </Badge>
+                            {appointment.status === 'zavrshen' && (
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                onClick={() => openRatingDialog(appointment)}
+                                className="text-yellow-600 hover:text-yellow-700"
+                              >
+                                <Star className="w-4 h-4 mr-1" />
+                                Ocijenite
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Calendar className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy.')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Clock className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'HH:mm')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <MapPin className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.lokacija}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Phone className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.telefon}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-3">
+                            <div className="flex items-start gap-2 text-sm">
+                              <FileText className="w-4 h-4 text-primary mt-0.5" />
+                              <div>
+                                <p className="font-medium">Razlog posjete:</p>
+                                <p className="text-muted-foreground">{appointment.razlog}</p>
+                              </div>
+                            </div>
+                            {appointment.napomene && (
+                              <div className="flex items-start gap-2 text-sm">
+                                <FileText className="w-4 h-4 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium">Napomene:</p>
+                                  <p className="text-muted-foreground">{appointment.napomene}</p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="cancelled">
+              {cancelledCount === 0 ? (
+                <Card className="text-center py-12">
+                  <CardContent>
+                    <XCircle className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                    <h3 className="text-xl font-semibold mb-2">Nemate otkazanih termina</h3>
+                    <p className="text-muted-foreground">
+                      Vaši otkazani termini će se prikazati ovdje
+                    </p>
+                  </CardContent>
+                </Card>
+              ) : (
+                <div className="grid gap-6">
+                  {getFilteredAppointments('cancelled').map((appointment) => (
+                    <Card key={appointment.id} className="shadow-medium hover:shadow-strong transition-shadow opacity-75">
+                      <CardHeader>
+                        <div className="flex justify-between items-start">
+                          <div>
+                            <CardTitle className="text-xl">
+                              Dr. {appointment.doktor.ime} {appointment.doktor.prezime}
+                            </CardTitle>
+                            <p className="text-muted-foreground">{appointment.doktor.specijalnost}</p>
+                          </div>
+                          <Badge variant={getStatusVariant(appointment.status)}>
+                            {getStatusText(appointment.status)}
+                          </Badge>
+                        </div>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="grid md:grid-cols-2 gap-4">
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2 text-sm">
+                              <Calendar className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy.')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Clock className="w-4 h-4 text-primary" />
+                              <span>{format(new Date(appointment.datum_vrijeme), 'HH:mm')}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <MapPin className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.lokacija}</span>
+                            </div>
+                            <div className="flex items-center gap-2 text-sm">
+                              <Phone className="w-4 h-4 text-primary" />
+                              <span>{appointment.doktor.telefon}</span>
+                            </div>
+                          </div>
+                          <div className="space-y-3">
+                            <div className="flex items-start gap-2 text-sm">
+                              <FileText className="w-4 h-4 text-primary mt-0.5" />
+                              <div>
+                                <p className="font-medium">Razlog posjete:</p>
+                                <p className="text-muted-foreground">{appointment.razlog}</p>
+                              </div>
+                            </div>
+                            {appointment.napomene && (
+                              <div className="flex items-start gap-2 text-sm">
+                                <FileText className="w-4 h-4 text-primary mt-0.5" />
+                                <div>
+                                  <p className="font-medium">Napomene:</p>
+                                  <p className="text-muted-foreground">{appointment.napomene}</p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
+          </Tabs>
         )}
       </div>
 
