@@ -2,11 +2,13 @@ import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { DoctorCard } from "@/components/DoctorCard";
+import { DoctorsMapView } from "@/components/DoctorsMapView";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Search, Filter, Star, SlidersHorizontal, X } from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Search, Filter, Star, SlidersHorizontal, X, List, Map } from "lucide-react";
 
 interface Doctor {
   id: string;
@@ -329,33 +331,65 @@ export function FeaturedDoctors() {
           )}
         </div>
 
-        {/* Results count */}
-        <div className="mb-6 flex items-center justify-between">
-          <p className="text-muted-foreground">
-            Pronađeno {filteredDoctors.length} od {doctors.length} doktora
-          </p>
-          <p className="text-sm text-muted-foreground">
-            Sortirano po: {sortBy === 'rating' ? 'Ocjena' : sortBy === 'name' ? 'Ime' : 'Broj recenzija'}
-          </p>
-        </div>
-        
-        <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-          {filteredDoctors.map((doctor) => (
-            <DoctorCard key={doctor.id} doctor={doctor} />
-          ))}
-        </div>
-
-        {filteredDoctors.length === 0 && (
-          <div className="text-center py-16">
-            <Filter className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-            <h3 className="text-xl font-semibold text-foreground mb-2">
-              Nema rezultata
-            </h3>
+        {/* View Toggle and Results */}
+        <Tabs defaultValue="list" className="w-full">
+          <div className="flex items-center justify-between mb-6">
             <p className="text-muted-foreground">
-              Probajte sa drugim kriterijumima pretrage
+              Pronađeno {filteredDoctors.length} od {doctors.length} doktora
+              {sortBy && (
+                <span className="text-xs ml-2">
+                  • Sortirano po: {sortBy === 'rating' ? 'Ocjena' : sortBy === 'name' ? 'Ime' : 'Broj recenzija'}
+                </span>
+              )}
             </p>
+            <TabsList>
+              <TabsTrigger value="list" className="flex items-center gap-2">
+                <List className="h-4 w-4" />
+                Lista
+              </TabsTrigger>
+              <TabsTrigger value="map" className="flex items-center gap-2">
+                <Map className="h-4 w-4" />
+                Mapa
+              </TabsTrigger>
+            </TabsList>
           </div>
-        )}
+
+          <TabsContent value="list" className="mt-0">
+            {filteredDoctors.length === 0 ? (
+              <div className="text-center py-16">
+                <Filter className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-foreground mb-2">
+                  Nema rezultata
+                </h3>
+                <p className="text-muted-foreground">
+                  Probajte sa drugim kriterijumima pretrage
+                </p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                {filteredDoctors.map((doctor) => (
+                  <DoctorCard key={doctor.id} doctor={doctor} />
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="map" className="mt-0">
+            {filteredDoctors.length === 0 ? (
+              <div className="text-center py-16">
+                <Map className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-xl font-semibold text-foreground mb-2">
+                  Nema doktora za prikaz
+                </h3>
+                <p className="text-muted-foreground">
+                  Probajte sa drugim kriterijumima pretrage
+                </p>
+              </div>
+            ) : (
+              <DoctorsMapView doctors={filteredDoctors} />
+            )}
+          </TabsContent>
+        </Tabs>
       </div>
     </section>
   );
