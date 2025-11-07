@@ -6,12 +6,47 @@ import { FeaturedClinics } from "@/components/FeaturedClinics";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Phone, Mail, MapPin, Clock } from "lucide-react";
+import { Helmet } from "react-helmet-async";
 
 const Index = () => {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "MedicalBusiness",
+    "name": "MediBIH",
+    "description": "Online platforma za zakazivanje pregleda kod ljekara i zdravstvenih ustanova u Bosni i Hercegovini",
+    "url": "https://medibih.ba",
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": "Zmaja od Bosne bb",
+      "addressLocality": "Sarajevo",
+      "postalCode": "71000",
+      "addressCountry": "BA"
+    },
+    "telephone": "+387 33 123 456",
+    "email": "podrska@medibih.ba",
+    "openingHours": "Mo-Fr 08:00-20:00",
+    "priceRange": "$$"
+  };
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Navigation */}
-      <Navbar />
+    <>
+      <Helmet>
+        <title>MediBIH - Online zakazivanje ljekara u BiH | Pronađite doktora brzo i lako</title>
+        <meta name="description" content="Pronađite i zakažite pregled kod ljekara online. Pretraga po specijalnosti, gradu i ocjenama pacijenata. Brzo, jednostavno i sigurno zakazivanje termina u Bosni i Hercegovini." />
+        <meta name="keywords" content="doktor BiH, zakazivanje pregleda online, ljekari Sarajevo, zdravstvo BiH, specijalist, klinika, pregled, termin" />
+        <meta property="og:title" content="MediBIH - Online zakazivanje ljekara u BiH" />
+        <meta property="og:description" content="Pronađite i zakažite pregled kod ljekara online. Pretraga po specijalnosti i gradu." />
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://medibih.ba" />
+        <link rel="canonical" href="https://medibih.ba" />
+        <script type="application/ld+json">
+          {JSON.stringify(structuredData)}
+        </script>
+      </Helmet>
+
+      <div className="min-h-screen bg-background">
+        {/* Navigation */}
+        <Navbar />
 
       {/* Hero Section */}
       <HeroSection />
@@ -205,7 +240,8 @@ const Index = () => {
           </div>
         </div>
       </footer>
-    </div>
+      </div>
+    </>
   );
 };
 

@@ -220,15 +220,42 @@ export default function DoctorProfile() {
     );
   }
 
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "Physician",
+    "name": `Dr. ${doctor.ime} ${doctor.prezime}`,
+    "medicalSpecialty": doctor.specijalnost,
+    "telephone": doctor.telefon,
+    "address": {
+      "@type": "PostalAddress",
+      "streetAddress": doctor.lokacija,
+      "addressLocality": doctor.grad,
+      "addressCountry": "BA"
+    },
+    "aggregateRating": doctor.ocjena && doctor.broj_ocjena ? {
+      "@type": "AggregateRating",
+      "ratingValue": doctor.ocjena,
+      "reviewCount": doctor.broj_ocjena,
+      "bestRating": "5",
+      "worstRating": "1"
+    } : undefined,
+    "url": window.location.href,
+    "description": doctor.opis || `${doctor.specijalnost} u ${doctor.grad}u`
+  };
+
   return (
     <>
       <Helmet>
-        <title>Dr. {doctor.ime} {doctor.prezime} - {doctor.specijalnost} | MediBIH</title>
-        <meta name="description" content={`Dr. ${doctor.ime} ${doctor.prezime}, ${doctor.specijalnost} u ${doctor.grad}u. ${doctor.opis || 'Iskusan stručnjak sa dugogodišnjim iskustvom.'} Zakažite termin.`} />
+        <title>Dr. {doctor.ime} {doctor.prezime} - {doctor.specijalnost} {doctor.grad} | MediBIH</title>
+        <meta name="description" content={`Dr. ${doctor.ime} ${doctor.prezime}, ${doctor.specijalnost} u ${doctor.grad}u. ${doctor.opis || 'Iskusan stručnjak sa dugogodišnjim iskustvom.'} Zakažite termin online.`} />
+        <meta name="keywords" content={`${doctor.specijalnost} ${doctor.grad}, doktor ${doctor.grad}, ${doctor.specijalnost.toLowerCase()}, zdravstvo ${doctor.grad}, ${doctor.ime} ${doctor.prezime}`} />
         <meta property="og:title" content={`Dr. ${doctor.ime} ${doctor.prezime} - ${doctor.specijalnost}`} />
         <meta property="og:description" content={doctor.opis || `${doctor.specijalnost} u ${doctor.grad}u`} />
         <meta property="og:type" content="profile" />
         <link rel="canonical" href={window.location.href} />
+        <script type="application/ld+json">
+          {JSON.stringify(structuredData)}
+        </script>
       </Helmet>
 
       <div className="min-h-screen bg-background">

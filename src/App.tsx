@@ -11,6 +11,7 @@ import Dashboard from "./pages/Dashboard";
 import AdminPanel from "./pages/AdminPanel";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import DoctorProfile from "./pages/DoctorProfile";
+import CitySpecialtyDoctors from "./pages/CitySpecialtyDoctors";
 import Clinics from "./pages/Clinics";
 import ClinicProfile from "./pages/ClinicProfile";
 import Specialties from "./pages/Specialties";
@@ -36,6 +37,9 @@ const App = () => (
               <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/doctor/:id" element={<DoctorProfile />} />
+              <Route path="/doktori/:grad/:specijalnost" element={<CitySpecialtyDoctors />} />
+              <Route path="/doktori/:grad" element={<CitySpecialtyDoctors />} />
+              <Route path="/doktori/specijalnost/:specijalnost" element={<CitySpecialtyDoctors />} />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
