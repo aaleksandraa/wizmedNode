@@ -12,8 +12,18 @@ const iconMap: { [key: string]: any } = {
   "Ortopedija": Bone,
   "Pedijatrija": Baby,
   "Opća medicina": Stethoscope,
+  "Opšta medicina": Stethoscope,
   "Farmacija": Pill,
   "Urgentna medicina": Activity,
+};
+
+const specialtyUrlMap: { [key: string]: string } = {
+  "Kardiologija": "kardiologija",
+  "Pedijatrija": "pedijatrija",
+  "Ortopedija": "ortopedija",
+  "Oftalmologija": "oftalmologija",
+  "Opća medicina": "opsta-medicina",
+  "Opšta medicina": "opsta-medicina",
 };
 
 const colorMap: { [key: string]: string } = {
@@ -83,19 +93,30 @@ export function SpecialtiesSection() {
         </div>
         
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {specialties.map((specialty) => (
-            <Card 
-              key={specialty.name} 
-              className="p-6 text-center hover:shadow-medium transition-all duration-300 cursor-pointer group bg-gradient-card"
-              onClick={() => navigate('/?specialty=' + encodeURIComponent(specialty.name))}
-            >
-              <div className={`${specialty.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
-                <specialty.icon className="w-8 h-8 text-white" />
-              </div>
-              <h3 className="font-semibold mb-2 text-foreground">{specialty.name}</h3>
-              <p className="text-sm text-muted-foreground">{specialty.count} doktora</p>
-            </Card>
-          ))}
+          {specialties.map((specialty) => {
+            const urlSlug = specialtyUrlMap[specialty.name];
+            const handleClick = () => {
+              if (urlSlug) {
+                navigate(`/specijalnost/${urlSlug}`);
+              } else {
+                navigate('/?specialty=' + encodeURIComponent(specialty.name));
+              }
+            };
+            
+            return (
+              <Card 
+                key={specialty.name} 
+                className="p-6 text-center hover:shadow-medium transition-all duration-300 cursor-pointer group bg-gradient-card"
+                onClick={handleClick}
+              >
+                <div className={`${specialty.color} w-16 h-16 rounded-full flex items-center justify-center mx-auto mb-4 group-hover:scale-110 transition-transform`}>
+                  <specialty.icon className="w-8 h-8 text-white" />
+                </div>
+                <h3 className="font-semibold mb-2 text-foreground">{specialty.name}</h3>
+                <p className="text-sm text-muted-foreground">{specialty.count} doktora</p>
+              </Card>
+            );
+          })}
         </div>
 
         <div className="text-center mt-8">

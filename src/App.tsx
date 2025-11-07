@@ -12,6 +12,7 @@ import AdminPanel from "./pages/AdminPanel";
 import DoctorDashboard from "./pages/DoctorDashboard";
 import DoctorProfile from "./pages/DoctorProfile";
 import CitySpecialtyDoctors from "./pages/CitySpecialtyDoctors";
+import SpecialtyLanding from "./pages/SpecialtyLanding";
 import Clinics from "./pages/Clinics";
 import ClinicProfile from "./pages/ClinicProfile";
 import Specialties from "./pages/Specialties";
@@ -37,6 +38,7 @@ const App = () => (
               <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
               <Route path="/admin" element={<AdminPanel />} />
               <Route path="/doctor/:id" element={<DoctorProfile />} />
+              <Route path="/specijalnost/:naziv" element={<SpecialtyLanding />} />
               <Route path="/doktori/:grad/:specijalnost" element={<CitySpecialtyDoctors />} />
               <Route path="/doktori/:grad" element={<CitySpecialtyDoctors />} />
               <Route path="/doktori/specijalnost/:specijalnost" element={<CitySpecialtyDoctors />} />

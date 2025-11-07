@@ -3,6 +3,7 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { Navbar } from '@/components/Navbar';
 import { DoctorCard } from '@/components/DoctorCard';
+import { Breadcrumb } from '@/components/Breadcrumb';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, MapPin, Stethoscope } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
@@ -167,42 +168,45 @@ export default function CitySpecialtyDoctors() {
         <Navbar />
         
         <main className="container mx-auto px-4 py-8">
-          <div className="mb-8">
-            <Button 
-              variant="ghost" 
-              onClick={() => navigate('/')}
-              className="flex items-center gap-2 mb-4"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Nazad na početnu
-            </Button>
+          <Breadcrumb items={[
+            ...(cityName && specialtyName 
+              ? [
+                  { label: specialtyName, href: `/specijalnost/${specijalnost}` },
+                  { label: cityName }
+                ]
+              : cityName 
+              ? [{ label: `Doktori u ${cityName}u` }]
+              : specialtyName
+              ? [{ label: specialtyName }]
+              : []
+            )
+          ]} />
 
-            <header className="mb-8">
-              <h1 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
-                {specialtyName && cityName && (
-                  <>
-                    <Stethoscope className="inline w-8 h-8 mr-2 text-primary" />
-                    {specialtyName} u {cityName}u
-                  </>
-                )}
-                {!specialtyName && cityName && (
-                  <>
-                    <MapPin className="inline w-8 h-8 mr-2 text-primary" />
-                    Doktori u {cityName}u
-                  </>
-                )}
-                {specialtyName && !cityName && (
-                  <>
-                    <Stethoscope className="inline w-8 h-8 mr-2 text-primary" />
-                    {specialtyName}
-                  </>
-                )}
-              </h1>
-              <p className="text-xl text-muted-foreground">
-                {pageDescription}
-              </p>
-            </header>
-          </div>
+          <header className="mb-8">
+            <h1 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
+              {specialtyName && cityName && (
+                <>
+                  <Stethoscope className="inline w-8 h-8 mr-2 text-primary" />
+                  {specialtyName} u {cityName}u
+                </>
+              )}
+              {!specialtyName && cityName && (
+                <>
+                  <MapPin className="inline w-8 h-8 mr-2 text-primary" />
+                  Doktori u {cityName}u
+                </>
+              )}
+              {specialtyName && !cityName && (
+                <>
+                  <Stethoscope className="inline w-8 h-8 mr-2 text-primary" />
+                  {specialtyName}
+                </>
+              )}
+            </h1>
+            <p className="text-xl text-muted-foreground">
+              {pageDescription}
+            </p>
+          </header>
 
           {loading ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

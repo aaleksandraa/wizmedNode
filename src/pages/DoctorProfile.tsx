@@ -15,6 +15,7 @@ import { useToast } from '@/components/ui/use-toast';
 import { BookAppointmentForm } from '@/components/BookAppointmentForm';
 import { GuestBookingDialog } from '@/components/GuestBookingDialog';
 import { MapView } from '@/components/MapView';
+import { Breadcrumb } from '@/components/Breadcrumb';
 import { Helmet } from 'react-helmet-async';
 
 interface Doctor {
@@ -260,16 +261,11 @@ export default function DoctorProfile() {
 
       <div className="min-h-screen bg-background">
         <div className="container mx-auto px-4 py-8">
-        <div className="flex items-center gap-4 mb-8">
-          <Button 
-            variant="ghost" 
-            onClick={() => navigate(-1)}
-            className="flex items-center gap-2"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            Nazad
-          </Button>
-        </div>
+        <Breadcrumb items={[
+          { label: 'Doktori', href: '/' },
+          { label: doctor.specijalnost, href: `/doktori/specijalnost/${doctor.specijalnost.toLowerCase().replace(/\s+/g, '-')}` },
+          { label: `Dr. ${doctor.ime} ${doctor.prezime}` }
+        ]} />
 
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2">
