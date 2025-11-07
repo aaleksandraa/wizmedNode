@@ -90,6 +90,12 @@ export function Navbar() {
             >
               Specijalnosti
             </Link>
+            <Link 
+              to="/gradovi" 
+              className="text-foreground hover:text-primary transition-colors font-medium"
+            >
+              Gradovi
+            </Link>
           </div>
 
           {/* User Menu */}
@@ -180,11 +186,11 @@ export function Navbar() {
               Početna
             </Link>
             <Link
-              to="/doktori"
+              to="/klinike"
               className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
               onClick={() => setMobileMenuOpen(false)}
             >
-              Doktori
+              Klinike
             </Link>
             <Link
               to="/specijalnosti"
@@ -192,6 +198,13 @@ export function Navbar() {
               onClick={() => setMobileMenuOpen(false)}
             >
               Specijalnosti
+            </Link>
+            <Link
+              to="/gradovi"
+              className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              Gradovi
             </Link>
             
             {user ? (
