@@ -10,6 +10,17 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Stethoscope, Users, Award, Clock } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
+// Helper function to convert URL slug back to specialty name
+const slugToName = (slug: string): string => {
+  return slug
+    .split('-')
+    .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(' ')
+    .replace(/Opsta/g, 'Opšta')
+    .replace(/Decja/g, 'Dečja')
+    .replace(/Zenska/g, 'Ženska');
+};
+
 interface Doctor {
   id: string;
   ime: string;
@@ -173,24 +184,34 @@ export default function SpecialtyLanding() {
   const navigate = useNavigate();
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [loading, setLoading] = useState(true);
+  const [specialtyInfo, setSpecialtyInfo] = useState<any>(null);
 
-  const specialtyKey = naziv?.toLowerCase().replace(/\s+/g, '-') || '';
-  const specialty = specialtyData[specialtyKey];
+  const specialtyKey = naziv?.toLowerCase() || '';
+  const hardcodedSpecialty = specialtyData[specialtyKey];
+  const specialtyName = hardcodedSpecialty?.naziv || slugToName(naziv || '');
 
   useEffect(() => {
-    if (specialty) {
-      fetchDoctors();
-    }
+    fetchDoctors();
   }, [naziv]);
 
   const fetchDoctors = async () => {
-    if (!specialty) return;
-    
     try {
+      // Fetch specialty info from database
+      const { data: specialtyData } = await supabase
+        .from('specijalnosti')
+        .select('*')
+        .ilike('naziv', specialtyName)
+        .single();
+
+      if (specialtyData) {
+        setSpecialtyInfo(specialtyData);
+      }
+
+      // Fetch doctors for this specialty
       const { data, error } = await supabase
         .from('doktori')
         .select('*')
-        .ilike('specijalnost', `%${specialty.naziv}%`)
+        .ilike('specijalnost', `%${specialtyName}%`)
         .order('ocjena', { ascending: false })
         .limit(12);
 
@@ -218,17 +239,34 @@ export default function SpecialtyLanding() {
     }
   };
 
-  if (!specialty) {
-    return (
-      <div className="min-h-screen bg-background">
-        <Navbar />
-        <div className="container mx-auto px-4 py-16 text-center">
-          <h1 className="text-2xl font-bold mb-4">Specijalnost nije pronađena</h1>
-          <Button onClick={() => navigate('/')}>Nazad na početnu</Button>
-        </div>
-      </div>
-    );
-  }
+  // Use hardcoded data if available, otherwise use database data or defaults
+  const specialty = hardcodedSpecialty || {
+    naziv: specialtyInfo?.naziv || specialtyName,
+    opis: specialtyInfo?.opis || `Dijagnostika i liječenje u oblasti ${specialtyName.toLowerCase()}`,
+    detaljniOpis: specialtyInfo?.opis || `Pronađite kvalifikovane ${specialtyName.toLowerCase()} specijaliste u BiH. Naši doktori pružaju profesionalnu zdravstvenu zaštitu sa modernom opremom i pristupom.`,
+    keyPoints: [
+      'Stručni pregledi',
+      'Moderna dijagnostika',
+      'Individualni pristup',
+      'Online zakazivanje',
+      'Brzi termini',
+      'Kvalitetna usluga'
+    ],
+    faqs: [
+      {
+        question: `Kada trebam posjetiti ${specialtyName.toLowerCase()} specijalista?`,
+        answer: 'Preporučujemo posetu kod specijaliste ako imate specifične simptome ili na preporuku vašeg ljekara opšte prakse.'
+      },
+      {
+        question: 'Kako se pripremiti za pregled?',
+        answer: 'Ponesите prethodne medicinske nalaze, listu lijekova koje koristite i zdravstvenu knjižicu.'
+      },
+      {
+        question: 'Koliko traje pregled?',
+        answer: 'Trajanje pregleda zavisi od vrste pregleda, ali obično traje između 20-45 minuta.'
+      }
+    ]
+  };
 
   const structuredData = {
     "@context": "https://schema.org",

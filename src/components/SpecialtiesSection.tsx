@@ -17,13 +17,19 @@ const iconMap: { [key: string]: any } = {
   "Urgentna medicina": Activity,
 };
 
-const specialtyUrlMap: { [key: string]: string } = {
-  "Kardiologija": "kardiologija",
-  "Pedijatrija": "pedijatrija",
-  "Ortopedija": "ortopedija",
-  "Oftalmologija": "oftalmologija",
-  "Opća medicina": "opsta-medicina",
-  "Opšta medicina": "opsta-medicina",
+// Helper function to convert specialty name to URL slug
+const createSlug = (name: string): string => {
+  return name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '') // Remove diacritics
+    .replace(/đ/g, 'd')
+    .replace(/č/g, 'c')
+    .replace(/ć/g, 'c')
+    .replace(/š/g, 's')
+    .replace(/ž/g, 'z')
+    .replace(/\s+/g, '-')
+    .replace(/[^a-z0-9-]/g, '');
 };
 
 const colorMap: { [key: string]: string } = {
@@ -94,13 +100,9 @@ export function SpecialtiesSection() {
         
         <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
           {specialties.map((specialty) => {
-            const urlSlug = specialtyUrlMap[specialty.name];
+            const urlSlug = createSlug(specialty.name);
             const handleClick = () => {
-              if (urlSlug) {
-                navigate(`/specijalnost/${urlSlug}`);
-              } else {
-                navigate('/?specialty=' + encodeURIComponent(specialty.name));
-              }
+              navigate(`/specijalnost/${urlSlug}`);
             };
             
             return (
