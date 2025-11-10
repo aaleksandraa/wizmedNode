@@ -1,7 +1,1 @@
 project_id = "wrqrszezlavniijenfru"
-
-[functions.create-doctor-account]
-verify_jwt = false
-
-[functions.create-clinic-account]
-verify_jwt = false

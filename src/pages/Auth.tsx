@@ -111,158 +111,36 @@ export default function Auth() {
 
         <form onSubmit={handleSubmit} className="space-y-4">
           {!isLogin && (
-            <>
+            <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-2 text-foreground">
-                  Tip registracije
+                <label htmlFor="ime" className="block text-sm font-medium mb-2 text-foreground">
+                  Ime
                 </label>
-                <Select value={registrationType} onValueChange={(value: RegistrationType) => setRegistrationType(value)}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="patient">Pacijent</SelectItem>
-                    <SelectItem value="doctor">Samostalni doktor</SelectItem>
-                    <SelectItem value="clinic">Klinika</SelectItem>
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="ime"
+                  name="ime"
+                  type="text"
+                  required
+                  value={formData.ime}
+                  onChange={handleInputChange}
+                  placeholder="Vaše ime"
+                />
               </div>
-
-              {registrationType === 'clinic' ? (
-                <div>
-                  <label htmlFor="naziv" className="block text-sm font-medium mb-2 text-foreground">
-                    Naziv klinike
-                  </label>
-                  <Input
-                    id="naziv"
-                    name="naziv"
-                    type="text"
-                    required
-                    value={formData.naziv}
-                    onChange={handleInputChange}
-                    placeholder="Naziv vaše klinike"
-                  />
-                </div>
-              ) : (
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <label htmlFor="ime" className="block text-sm font-medium mb-2 text-foreground">
-                      Ime
-                    </label>
-                    <Input
-                      id="ime"
-                      name="ime"
-                      type="text"
-                      required
-                      value={formData.ime}
-                      onChange={handleInputChange}
-                      placeholder="Vaše ime"
-                    />
-                  </div>
-                  <div>
-                    <label htmlFor="prezime" className="block text-sm font-medium mb-2 text-foreground">
-                      Prezime
-                    </label>
-                    <Input
-                      id="prezime"
-                      name="prezime"
-                      type="text"
-                      required
-                      value={formData.prezime}
-                      onChange={handleInputChange}
-                      placeholder="Vaše prezime"
-                    />
-                  </div>
-                </div>
-              )}
-
-              {(registrationType === 'doctor' || registrationType === 'clinic') && (
-                <>
-                  <div>
-                    <label htmlFor="telefon" className="block text-sm font-medium mb-2 text-foreground">
-                      Telefon
-                    </label>
-                    <Input
-                      id="telefon"
-                      name="telefon"
-                      type="tel"
-                      required
-                      value={formData.telefon}
-                      onChange={handleInputChange}
-                      placeholder="+387 XX XXX XXX"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-4">
-                    <div>
-                      <label htmlFor="grad" className="block text-sm font-medium mb-2 text-foreground">
-                        Grad
-                      </label>
-                      <Input
-                        id="grad"
-                        name="grad"
-                        type="text"
-                        required
-                        value={formData.grad}
-                        onChange={handleInputChange}
-                        placeholder="Sarajevo"
-                      />
-                    </div>
-                    <div>
-                      <label htmlFor={registrationType === 'clinic' ? 'adresa' : 'lokacija'} className="block text-sm font-medium mb-2 text-foreground">
-                        {registrationType === 'clinic' ? 'Adresa' : 'Lokacija'}
-                      </label>
-                      <Input
-                        id={registrationType === 'clinic' ? 'adresa' : 'lokacija'}
-                        name={registrationType === 'clinic' ? 'adresa' : 'lokacija'}
-                        type="text"
-                        required
-                        value={registrationType === 'clinic' ? formData.adresa : formData.lokacija}
-                        onChange={handleInputChange}
-                        placeholder={registrationType === 'clinic' ? 'Ulica i broj' : 'Naziv lokacije'}
-                      />
-                    </div>
-                  </div>
-
-                  {registrationType === 'doctor' && (
-                    <div>
-                      <label htmlFor="specijalnost" className="block text-sm font-medium mb-2 text-foreground">
-                        Specijalnost
-                      </label>
-                      <Select 
-                        value={formData.specijalnost} 
-                        onValueChange={(value) => setFormData(prev => ({ ...prev, specijalnost: value }))}
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Izaberite specijalnost" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {specialties.map((spec) => (
-                            <SelectItem key={spec.id} value={spec.naziv}>
-                              {spec.naziv}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  )}
-
-                  <div>
-                    <label htmlFor="opis" className="block text-sm font-medium mb-2 text-foreground">
-                      Opis
-                    </label>
-                    <Textarea
-                      id="opis"
-                      name="opis"
-                      value={formData.opis}
-                      onChange={(e) => setFormData(prev => ({ ...prev, opis: e.target.value }))}
-                      placeholder={registrationType === 'clinic' ? 'Opis vaše klinike...' : 'Kratak opis o vama...'}
-                      rows={3}
-                    />
-                  </div>
-                </>
-              )}
-            </>
+              <div>
+                <label htmlFor="prezime" className="block text-sm font-medium mb-2 text-foreground">
+                  Prezime
+                </label>
+                <Input
+                  id="prezime"
+                  name="prezime"
+                  type="text"
+                  required
+                  value={formData.prezime}
+                  onChange={handleInputChange}
+                  placeholder="Vaše prezime"
+                />
+              </div>
+            </div>
           )}
           
           <div>

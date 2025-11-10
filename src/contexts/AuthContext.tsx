@@ -66,127 +66,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   ) => {
     const redirectUrl = `${window.location.origin}/`;
     
-    // For patient registration, use normal signup
-    if (type === 'patient') {
-      const { error } = await supabase.auth.signUp({
-        email,
-        password,
-        options: {
-          emailRedirectTo: redirectUrl,
-          data: {
-            ime,
-            prezime
-          }
-        }
-      });
-
-      if (error) {
-        toast({
-          title: "Greška pri registraciji",
-          description: error.message,
-          variant: "destructive"
-        });
-      } else {
-        toast({
-          title: "Registracija uspješna",
-          description: "Molimo provjerite email za potvrdu računa."
-        });
-      }
-
-      return { error };
-    }
-
-    // For doctor registration
-    if (type === 'doctor') {
-      const { error, data: functionData } = await supabase.functions.invoke('create-doctor-account', {
-        body: {
-          email,
-          password,
+    // Only patient registration is allowed from public signup
+    // Doctor and clinic accounts must be created by admins
+    const { error } = await supabase.auth.signUp({
+      email,
+      password,
+      options: {
+        emailRedirectTo: redirectUrl,
+        data: {
           ime,
-          prezime,
-          telefon: data?.telefon || '',
-          grad: data?.grad || '',
-          lokacija: data?.lokacija || '',
-          specijalnost: data?.specijalnost || '',
-          opis: data?.opis || ''
+          prezime
         }
-      });
-
-      if (error) {
-        toast({
-          title: "Greška pri registraciji",
-          description: error.message,
-          variant: "destructive"
-        });
-        return { error };
       }
+    });
 
-      // Automatically sign in after successful registration
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (signInError) {
-        toast({
-          title: "Registracija uspješna",
-          description: "Molimo prijavite se sa vašim kredencijalima."
-        });
-        return { error: signInError };
-      }
-
+    if (error) {
       toast({
-        title: "Dobrodošli!",
-        description: "Uspješno ste registrovani i prijavljeni."
+        title: "Greška pri registraciji",
+        description: error.message,
+        variant: "destructive"
       });
-      return { error: null };
+    } else {
+      toast({
+        title: "Registracija uspješna",
+        description: "Molimo provjerite email za potvrdu računa."
+      });
     }
 
-    // For clinic registration
-    if (type === 'clinic') {
-      const { error, data: functionData } = await supabase.functions.invoke('create-clinic-account', {
-        body: {
-          email,
-          password,
-          naziv: data?.naziv || '',
-          telefon: data?.telefon || '',
-          grad: data?.grad || '',
-          adresa: data?.adresa || '',
-          opis: data?.opis || ''
-        }
-      });
-
-      if (error) {
-        toast({
-          title: "Greška pri registraciji",
-          description: error.message,
-          variant: "destructive"
-        });
-        return { error };
-      }
-
-      // Automatically sign in after successful registration
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password
-      });
-
-      if (signInError) {
-        toast({
-          title: "Registracija uspješna",
-          description: "Molimo prijavite se sa vašim kredencijalima."
-        });
-        return { error: signInError };
-      }
-
-      toast({
-        title: "Dobrodošli!",
-        description: "Uspješno ste registrovani i prijavljeni."
-      });
-      return { error: null };
-    }
-
-    return { error: new Error('Invalid registration type') };
+    return { error };
   };
 
   const signIn = async (email: string, password: string) => {
