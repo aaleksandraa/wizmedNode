@@ -390,6 +390,29 @@ export default function SpecialtyLanding() {
             </CardContent>
           </Card>
 
+          {/* Clinics Link */}
+          <section className="mb-12">
+            <Card className="p-6 bg-gradient-card">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="text-xl font-semibold mb-2">Klinike sa {specialty.naziv} uslugama</h3>
+                  <p className="text-muted-foreground">
+                    Pogledajte sve klinike koje nude usluge {specialty.naziv.toLowerCase()} specijalnosti
+                  </p>
+                </div>
+                <Button 
+                  variant="medical"
+                  onClick={() => {
+                    const slug = naziv?.toLowerCase() || '';
+                    navigate(`/klinike/specijalnost/${slug}`);
+                  }}
+                >
+                  Pogledajte klinike
+                </Button>
+              </div>
+            </Card>
+          </section>
+
           {/* Doctors List */}
           <section>
             <h2 className="text-3xl font-bold mb-6 text-foreground">

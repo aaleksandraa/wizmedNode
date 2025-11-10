@@ -17,6 +17,7 @@ import CityLanding from "./pages/CityLanding";
 import Cities from "./pages/Cities";
 import Clinics from "./pages/Clinics";
 import ClinicProfile from "./pages/ClinicProfile";
+import ClinicsBySpecialty from "./pages/ClinicsBySpecialty";
 import Specialties from "./pages/Specialties";
 import NotFound from "./pages/NotFound";
 
@@ -35,6 +36,7 @@ const App = () => (
               <Route path="/auth" element={<Auth />} />
               <Route path="/klinike" element={<Clinics />} />
               <Route path="/klinika/:id" element={<ClinicProfile />} />
+              <Route path="/klinike/specijalnost/:specijalnost" element={<ClinicsBySpecialty />} />
               <Route path="/specijalnosti" element={<Specialties />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
