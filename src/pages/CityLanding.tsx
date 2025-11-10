@@ -7,10 +7,24 @@ import { ClinicCard } from '@/components/ClinicCard';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Badge } from '@/components/ui/badge';
-import { MapPin, Building2, Users, Award, Phone, Globe } from 'lucide-react';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { MapPin, Hospital, PhoneCall, Users, Building2, Stethoscope } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
+
+interface City {
+  id: string;
+  naziv: string;
+  slug: string;
+  opis: string;
+  detaljni_opis: string;
+  populacija?: string;
+  broj_bolnica: number;
+  broj_doktora: number;
+  broj_klinika: number;
+  hitna_pomoc: string;
+  kljucne_tacke: string[];
+}
 
 interface Doctor {
   id: string;
@@ -39,155 +53,52 @@ interface Clinic {
   doktori?: any[];
 }
 
-const cityData: Record<string, {
-  naziv: string;
-  description: string;
-  detailedInfo: string;
-  population: string;
-  hospitals: number;
-  emergencyNumber: string;
-  keyPoints: string[];
-}> = {
-  'sarajevo': {
-    naziv: 'Sarajevo',
-    description: 'Glavni grad Bosne i Hercegovine sa najrazvijenijom zdravstvenom infrastrukturom',
-    detailedInfo: 'Sarajevo je zdravstveni centar Bosne i Hercegovine sa najvećim brojem specijalističkih ustanova, kliničkih centara i privatnih ordinacija. Grad nudi najširi spektar medicinskih usluga u zemlji, od osnovne zdravstvene zaštite do najsloženijih medicinskih intervencija.',
-    population: '~275,000',
-    hospitals: 12,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Klinički centar Univerziteta u Sarajevu',
-      'Opća bolnica "Prim. dr. Abdulah Nakaš"',
-      'Bolnica "Koševo"',
-      'Više od 200 privatnih ordinacija',
-      '24/7 hitna pomoć',
-      'Specijalizovani centri za kardiovaskularnu hirurgiju'
-    ]
-  },
-  'banja-luka': {
-    naziv: 'Banja Luka',
-    description: 'Glavni grad Republike Srpske sa modernom zdravstvenom infrastrukturom',
-    detailedInfo: 'Banja Luka predstavlja glavni zdravstveni centar Republike Srpske sa razvijenom mrežom zdravstvenih ustanova. Grad ima bogatu tradiciju u pružanju kvalitetne zdravstvene zaštite i konstantno ulaže u modernizaciju zdravstvenog sistema.',
-    population: '~185,000',
-    hospitals: 8,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Univerzitetski klinički centar Republike Srpske',
-      'Specijalna bolnica za dijabetes',
-      'Psihijatrijska bolnica',
-      'Preko 150 privatnih ordinacija',
-      'Moderna dijagnostička oprema',
-      'Rehabilitacioni centri'
-    ]
-  },
-  'tuzla': {
-    naziv: 'Tuzla',
-    description: 'Industrijski i zdravstveni centar sjeveroistočne Bosne',
-    detailedInfo: 'Tuzla je važan zdravstveni centar sjeveroistočne Bosne sa dugom tradicijom u pružanju kvalitetne zdravstvene njege. Grad ima razvijenu mrežu javnih i privatnih zdravstvenih ustanova koje pokrivaju širok spektar medicinskih usluga.',
-    population: '~110,000',
-    hospitals: 6,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Univerzitetski klinički centar Tuzla',
-      'Opća bolnica',
-      'Specijalistička dijabetološka ambulanta',
-      'Preko 80 privatnih ordinacija',
-      'Savremena oprema za dijagnostiku',
-      'Onkološko odjeljenje'
-    ]
-  },
-  'mostar': {
-    naziv: 'Mostar',
-    description: 'Glavni grad Hercegovine sa kvalitetnom zdravstvenom zaštitom',
-    detailedInfo: 'Mostar je zdravstveni centar Hercegovine koji nudi sveobuhvatnu zdravstvenu zaštitu stanovnicima šireg regiona. Grad ima razvijene zdravstvene ustanove sa modernom opremom i stručnim kadrom.',
-    population: '~105,000',
-    hospitals: 5,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Univerzitetski klinički centar Mostar',
-      'Opća bolnica',
-      'Kardiološki centar',
-      'Preko 60 privatnih ordinacija',
-      'Fizikalna medicina i rehabilitacija',
-      'Laboratorije za dijagnostiku'
-    ]
-  },
-  'zenica': {
-    naziv: 'Zenica',
-    description: 'Industrijski grad sa razvijenom zdravstvenom infrastrukturom',
-    detailedInfo: 'Zenica je značajan zdravstveni centar centralne Bosne sa dugom tradicijom u pružanju zdravstvenih usluga. Grad kontinuirano ulaže u modernizaciju zdravstvenog sistema i poboljšanje kvalitete usluga.',
-    population: '~110,000',
-    hospitals: 5,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Kantonalna bolnica Zenica',
-      'Dom zdravlja',
-      'Specijalistička poliklinika',
-      'Preko 50 privatnih ordinacija',
-      'Moderna oprema za dijagnostiku',
-      'Urgentni centar'
-    ]
-  },
-  'doboj': {
-    naziv: 'Doboj',
-    description: 'Regionalni centar sa kvalitetnom zdravstvenom zaštitom',
-    detailedInfo: 'Doboj predstavlja važan zdravstveni centar sjevernog dijela Republike Srpske. Grad ima razvijenu mrežu zdravstvenih ustanova koje pružaju kvalitetnu zdravstvenu zaštitu stanovnicima šireg regiona.',
-    population: '~70,000',
-    hospitals: 3,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Opća bolnica Doboj',
-      'Dom zdravlja',
-      'Privatne ordinacije',
-      'Savremena dijagnostička oprema',
-      'Urgentni prijem',
-      'Stomatološke ordinacije'
-    ]
-  },
-  'modrica': {
-    naziv: 'Modrica',
-    description: 'Grad sa razvijenom osnovnom zdravstvenom zaštitom',
-    detailedInfo: 'Modrica pruža kvalitetnu osnovnu i specijalističku zdravstvenu zaštitu svojim građanima. Grad ima dobro organizovan zdravstveni sistem sa modernim pristupom pacijentima.',
-    population: '~30,000',
-    hospitals: 2,
-    emergencyNumber: '124',
-    keyPoints: [
-      'Dom zdravlja Modrica',
-      'Privatne ordinacije',
-      'Stomatološke ordinacije',
-      'Apoteke',
-      'Laboratorija za dijagnostiku',
-      'Hitna medicinska pomoć'
-    ]
-  }
-};
-
 export default function CityLanding() {
   const { grad } = useParams<{ grad: string }>();
   const navigate = useNavigate();
+  const [city, setCity] = useState<City | null>(null);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
-  const [loading, setLoading] = useState(true);
   const [specialties, setSpecialties] = useState<string[]>([]);
-
-  const cityKey = grad?.toLowerCase() || '';
-  const city = cityData[cityKey];
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    if (city) {
-      fetchData();
+    if (grad) {
+      fetchCityData();
     }
   }, [grad]);
 
-  const fetchData = async () => {
-    if (!city) return;
-    
+  const fetchCityData = async () => {
     try {
+      // Fetch city info
+      const { data: cityData, error: cityError } = await supabase
+        .from('gradovi')
+        .select('*')
+        .eq('slug', grad)
+        .eq('aktivan', true)
+        .maybeSingle();
+
+      if (cityError || !cityData) {
+        console.error('City not found:', cityError);
+        setLoading(false);
+        return;
+      }
+
+      // Format city data to handle kljucne_tacke
+      const formattedCity: City = {
+        ...cityData,
+        kljucne_tacke: Array.isArray(cityData.kljucne_tacke)
+          ? cityData.kljucne_tacke.filter((item): item is string => typeof item === 'string')
+          : []
+      };
+
+      setCity(formattedCity);
+
       // Fetch doctors
       const { data: doctorsData, error: doctorsError } = await supabase
         .from('doktori')
         .select('*')
-        .ilike('grad', `%${city.naziv}%`)
+        .ilike('grad', `%${formattedCity.naziv}%`)
         .order('ocjena', { ascending: false });
 
       if (doctorsError) throw doctorsError;
@@ -219,7 +130,7 @@ export default function CityLanding() {
           doktori:doktori(id, ime, prezime, specijalnost)
         `)
         .eq('aktivan', true)
-        .ilike('grad', `%${city.naziv}%`);
+        .ilike('grad', `%${formattedCity.naziv}%`);
 
       if (clinicsError) throw clinicsError;
 
@@ -236,13 +147,24 @@ export default function CityLanding() {
     }
   };
 
-  if (!city) {
+  if (!city && !loading) {
     return (
       <div className="min-h-screen bg-background">
         <Navbar />
         <div className="container mx-auto px-4 py-16 text-center">
           <h1 className="text-2xl font-bold mb-4">Grad nije pronađen</h1>
-          <Button onClick={() => navigate('/')}>Nazad na početnu</Button>
+          <Button onClick={() => navigate('/gradovi')}>Nazad na gradove</Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (loading || !city) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center h-96">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
         </div>
       </div>
     );
@@ -252,7 +174,7 @@ export default function CityLanding() {
     "@context": "https://schema.org",
     "@type": "City",
     "name": city.naziv,
-    "description": city.description,
+    "description": city.opis,
     "containsPlace": doctors.map(doctor => ({
       "@type": "Physician",
       "name": `Dr. ${doctor.ime} ${doctor.prezime}`,
@@ -268,10 +190,10 @@ export default function CityLanding() {
     <>
       <Helmet>
         <title>Doktori i klinike u {city.naziv}u - Zakažite pregled online | MediBIH</title>
-        <meta name="description" content={`${city.detailedInfo} Pronađite ${doctors.length} doktora i ${clinics.length} klinika u ${city.naziv}u. Zakažite pregled online.`} />
+        <meta name="description" content={`${city.detaljni_opis} Pronađite ${doctors.length} doktora i ${clinics.length} klinika u {city.naziv}u. Zakažite pregled online.`} />
         <meta name="keywords" content={`doktor ${city.naziv}, klinika ${city.naziv}, pregled ${city.naziv}, zdravstvo ${city.naziv}, ljekari ${city.naziv}`} />
         <meta property="og:title" content={`Doktori i klinike u ${city.naziv}u`} />
-        <meta property="og:description" content={city.description} />
+        <meta property="og:description" content={city.opis} />
         <link rel="canonical" href={window.location.href} />
         <script type="application/ld+json">
           {JSON.stringify(structuredData)}
@@ -283,7 +205,7 @@ export default function CityLanding() {
         
         <main className="container mx-auto px-4 py-8">
           <Breadcrumb items={[
-            { label: 'Gradovi', href: '/' },
+            { label: 'Gradovi', href: '/gradovi' },
             { label: city.naziv }
           ]} />
 
@@ -298,88 +220,82 @@ export default function CityLanding() {
                   Zdravstvo u {city.naziv}u
                 </h1>
                 <p className="text-xl text-muted-foreground">
-                  {city.description}
+                  {city.opis}
                 </p>
               </div>
             </div>
 
-            {/* Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+            {/* Stats Cards */}
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               <Card>
-                <CardContent className="pt-6 text-center">
-                  <Users className="w-8 h-8 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{doctors.length}</p>
-                  <p className="text-sm text-muted-foreground">Doktora</p>
+                <CardContent className="pt-6 flex items-center gap-4">
+                  <Users className="w-10 h-10 text-primary" />
+                  <div>
+                    <p className="text-3xl font-bold text-foreground">{city.populacija || 'N/A'}</p>
+                    <p className="text-muted-foreground">Stanovnika</p>
+                  </div>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="pt-6 text-center">
-                  <Building2 className="w-8 h-8 text-accent mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{clinics.length}</p>
-                  <p className="text-sm text-muted-foreground">Klinika</p>
+                <CardContent className="pt-6 flex items-center gap-4">
+                  <Hospital className="w-10 h-10 text-medical-error" />
+                  <div>
+                    <p className="text-3xl font-bold text-foreground">{city.broj_bolnica}</p>
+                    <p className="text-muted-foreground">Bolnica</p>
+                  </div>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="pt-6 text-center">
-                  <Award className="w-8 h-8 text-medical-warning mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{avgRating}</p>
-                  <p className="text-sm text-muted-foreground">Prosječna ocjena</p>
+                <CardContent className="pt-6 flex items-center gap-4">
+                  <Stethoscope className="w-10 h-10 text-accent" />
+                  <div>
+                    <p className="text-3xl font-bold text-foreground">{doctors.length}+</p>
+                    <p className="text-muted-foreground">Doktora</p>
+                  </div>
                 </CardContent>
               </Card>
               <Card>
-                <CardContent className="pt-6 text-center">
-                  <Phone className="w-8 h-8 text-medical-success mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{city.emergencyNumber}</p>
-                  <p className="text-sm text-muted-foreground">Hitna pomoć</p>
+                <CardContent className="pt-6 flex items-center gap-4">
+                  <Building2 className="w-10 h-10 text-medical-success" />
+                  <div>
+                    <p className="text-3xl font-bold text-foreground">{clinics.length}+</p>
+                    <p className="text-muted-foreground">Klinika</p>
+                  </div>
                 </CardContent>
               </Card>
             </div>
           </header>
 
-          {/* City Info */}
+          {/* About City */}
           <Card className="mb-12">
             <CardHeader>
               <CardTitle>O zdravstvu u {city.naziv}u</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="grid md:grid-cols-2 gap-8">
-                <div>
-                  <p className="text-muted-foreground mb-6 leading-relaxed">
-                    {city.detailedInfo}
-                  </p>
-                  
-                  <div className="space-y-3">
-                    <div className="flex items-center gap-3">
-                      <Globe className="w-5 h-5 text-primary" />
-                      <span className="text-muted-foreground">
-                        Stanovništvo: <strong className="text-foreground">{city.population}</strong>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Building2 className="w-5 h-5 text-primary" />
-                      <span className="text-muted-foreground">
-                        Bolnica/Klinika: <strong className="text-foreground">{city.hospitals}+</strong>
-                      </span>
-                    </div>
-                    <div className="flex items-center gap-3">
-                      <Phone className="w-5 h-5 text-primary" />
-                      <span className="text-muted-foreground">
-                        Hitna pomoć: <strong className="text-foreground">{city.emergencyNumber}</strong>
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                
-                <div>
-                  <h3 className="font-semibold text-lg mb-4">Ključne zdravstvene ustanove:</h3>
-                  <ul className="space-y-2">
-                    {city.keyPoints.map((point, index) => (
+              <p className="text-muted-foreground mb-6 text-lg leading-relaxed">
+                {city.detaljni_opis}
+              </p>
+              
+              {city.kljucne_tacke && city.kljucne_tacke.length > 0 && (
+                <>
+                  <h3 className="font-semibold text-lg mb-4">Ključne zdravstvene institucije i usluge:</h3>
+                  <ul className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {city.kljucne_tacke.map((point, index) => (
                       <li key={index} className="flex items-start gap-2">
                         <div className="w-2 h-2 bg-primary rounded-full mt-2 flex-shrink-0" />
                         <span className="text-muted-foreground">{point}</span>
                       </li>
                     ))}
                   </ul>
+                </>
+              )}
+
+              <div className="mt-6 p-4 bg-medical-error/10 rounded-lg flex items-start gap-3">
+                <PhoneCall className="w-6 h-6 text-medical-error mt-1 flex-shrink-0" />
+                <div>
+                  <p className="font-semibold text-foreground">Hitna medicinska pomoć</p>
+                  <p className="text-medical-error text-2xl font-bold">{city.hitna_pomoc}</p>
+                  <p className="text-sm text-muted-foreground">Dostupno 24/7</p>
                 </div>
               </div>
             </CardContent>
@@ -389,14 +305,14 @@ export default function CityLanding() {
           {specialties.length > 0 && (
             <Card className="mb-8">
               <CardHeader>
-                <CardTitle>Dostupne specijalnosti u {city.naziv}u</CardTitle>
+                <CardTitle>Specijalnosti dostupne u {city.naziv}u</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="flex flex-wrap gap-2">
-                  {specialties.map((specialty) => (
+                  {specialties.map((specialty, index) => (
                     <Badge
-                      key={specialty}
-                      variant="secondary"
+                      key={index}
+                      variant="outline"
                       className="cursor-pointer hover:bg-primary hover:text-white transition-colors"
                       onClick={() => navigate(`/doktori/${grad}/${specialty.toLowerCase().replace(/\s+/g, '-')}`)}
                     >

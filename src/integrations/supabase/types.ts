@@ -119,6 +119,57 @@ export type Database = {
           },
         ]
       }
+      gradovi: {
+        Row: {
+          aktivan: boolean | null
+          broj_bolnica: number | null
+          broj_doktora: number | null
+          broj_klinika: number | null
+          created_at: string
+          detaljni_opis: string
+          hitna_pomoc: string | null
+          id: string
+          kljucne_tacke: Json | null
+          naziv: string
+          opis: string
+          populacija: string | null
+          slug: string
+          updated_at: string
+        }
+        Insert: {
+          aktivan?: boolean | null
+          broj_bolnica?: number | null
+          broj_doktora?: number | null
+          broj_klinika?: number | null
+          created_at?: string
+          detaljni_opis: string
+          hitna_pomoc?: string | null
+          id?: string
+          kljucne_tacke?: Json | null
+          naziv: string
+          opis: string
+          populacija?: string | null
+          slug: string
+          updated_at?: string
+        }
+        Update: {
+          aktivan?: boolean | null
+          broj_bolnica?: number | null
+          broj_doktora?: number | null
+          broj_klinika?: number | null
+          created_at?: string
+          detaljni_opis?: string
+          hitna_pomoc?: string | null
+          id?: string
+          kljucne_tacke?: Json | null
+          naziv?: string
+          opis?: string
+          populacija?: string | null
+          slug?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       klinike: {
         Row: {
           adresa: string

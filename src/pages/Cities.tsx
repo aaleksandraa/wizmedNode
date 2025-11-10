@@ -1,63 +1,58 @@
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { supabase } from '@/integrations/supabase/client';
 import { Navbar } from '@/components/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { MapPin, Users, Building2, ArrowRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
-const cities = [
-  {
-    slug: 'sarajevo',
-    naziv: 'Sarajevo',
-    opis: 'Glavni grad Bosne i Hercegovine sa najrazvijenijom zdravstvenom infrastrukturom',
-    population: '~275,000',
-    doctors: '200+',
-    clinics: '12+'
-  },
-  {
-    slug: 'banja-luka',
-    naziv: 'Banja Luka',
-    opis: 'Glavni grad Republike Srpske sa modernom zdravstvenom infrastrukturom',
-    population: '~185,000',
-    doctors: '150+',
-    clinics: '8+'
-  },
-  {
-    slug: 'tuzla',
-    naziv: 'Tuzla',
-    opis: 'Industrijski i zdravstveni centar sjeveroistočne Bosne',
-    population: '~110,000',
-    doctors: '80+',
-    clinics: '6+'
-  },
-  {
-    slug: 'mostar',
-    naziv: 'Mostar',
-    opis: 'Glavni grad Hercegovine sa kvalitetnom zdravstvenom zaštitom',
-    population: '~105,000',
-    doctors: '60+',
-    clinics: '5+'
-  },
-  {
-    slug: 'zenica',
-    naziv: 'Zenica',
-    opis: 'Industrijski grad sa razvijenom zdravstvenom infrastrukturom',
-    population: '~110,000',
-    doctors: '50+',
-    clinics: '5+'
-  },
-  {
-    slug: 'doboj',
-    naziv: 'Doboj',
-    opis: 'Regionalni centar sa kvalitetnom zdravstvenom zaštitom',
-    population: '~70,000',
-    doctors: '30+',
-    clinics: '3+'
-  }
-];
+interface City {
+  id: string;
+  naziv: string;
+  slug: string;
+  opis: string;
+  populacija?: string;
+  broj_doktora: number;
+  broj_klinika: number;
+}
 
 export default function Cities() {
   const navigate = useNavigate();
+  const [cities, setCities] = useState<City[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchCities();
+  }, []);
+
+  const fetchCities = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('gradovi')
+        .select('id, naziv, slug, opis, populacija, broj_doktora, broj_klinika')
+        .eq('aktivan', true)
+        .order('naziv');
+
+      if (error) throw error;
+      setCities(data || []);
+    } catch (error) {
+      console.error('Error fetching cities:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <div className="flex items-center justify-center h-96">
+          <div className="animate-spin rounded-full h-32 w-32 border-b-2 border-primary"></div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <>
@@ -106,21 +101,21 @@ export default function Cities() {
                         <Users className="w-4 h-4" />
                         <span className="text-sm">Stanovništvo</span>
                       </div>
-                      <span className="font-semibold text-foreground">{city.population}</span>
+                      <span className="font-semibold text-foreground">{city.populacija || 'N/A'}</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-muted-foreground">
-                        <Users className="w-4 h-4" />
+                        <Users className="w-4 w-4" />
                         <span className="text-sm">Doktora</span>
                       </div>
-                      <span className="font-semibold text-foreground">{city.doctors}</span>
+                      <span className="font-semibold text-foreground">{city.broj_doktora}+</span>
                     </div>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Building2 className="w-4 h-4" />
                         <span className="text-sm">Klinika</span>
                       </div>
-                      <span className="font-semibold text-foreground">{city.clinics}</span>
+                      <span className="font-semibold text-foreground">{city.broj_klinika}+</span>
                     </div>
                   </div>
                   

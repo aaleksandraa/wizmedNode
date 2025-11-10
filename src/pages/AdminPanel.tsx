@@ -48,6 +48,21 @@ interface Specialty {
   children?: Specialty[];
 }
 
+interface City {
+  id: string;
+  naziv: string;
+  slug: string;
+  opis: string;
+  detaljni_opis: string;
+  populacija?: string;
+  broj_bolnica: number;
+  broj_doktora: number;
+  broj_klinika: number;
+  hitna_pomoc: string;
+  kljucne_tacke: string[];
+  aktivan: boolean;
+}
+
 export default function AdminPanel() {
   const { user } = useAuth();
   const { toast } = useToast();
@@ -55,10 +70,12 @@ export default function AdminPanel() {
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [clinics, setClinics] = useState<Clinic[]>([]);
   const [specialties, setSpecialties] = useState<Specialty[]>([]);
+  const [cities, setCities] = useState<City[]>([]);
   const [loading, setLoading] = useState(true);
   const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
   const [editingClinic, setEditingClinic] = useState<Clinic | null>(null);
   const [editingSpecialty, setEditingSpecialty] = useState<Specialty | null>(null);
+  const [editingCity, setEditingCity] = useState<City | null>(null);
   
   // Form states
   const [doctorForm, setDoctorForm] = useState({
@@ -100,6 +117,21 @@ export default function AdminPanel() {
     opis: ''
   });
 
+  const [cityForm, setCityForm] = useState({
+    naziv: '',
+    slug: '',
+    opis: '',
+    detaljni_opis: '',
+    populacija: '',
+    broj_bolnica: 0,
+    broj_doktora: 0,
+    broj_klinika: 0,
+    hitna_pomoc: '124',
+    kljucne_tacke: [] as string[],
+    aktivan: true
+  });
+
+  const [newKeyPoint, setNewKeyPoint] = useState('');
   const [uploadingImages, setUploadingImages] = useState(false);
 
   useEffect(() => {
@@ -108,10 +140,11 @@ export default function AdminPanel() {
 
   const fetchData = async () => {
     try {
-      const [doctorsRes, clinicsRes, specialtiesRes] = await Promise.all([
+      const [doctorsRes, clinicsRes, specialtiesRes, citiesRes] = await Promise.all([
         supabase.from('doktori').select('*'),
         supabase.from('klinike').select('*'),
-        supabase.from('specijalnosti').select('*').order('naziv')
+        supabase.from('specijalnosti').select('*').order('naziv'),
+        supabase.from('gradovi').select('*').order('naziv')
       ]);
 
       if (doctorsRes.data) setDoctors(doctorsRes.data);
@@ -119,6 +152,15 @@ export default function AdminPanel() {
       if (specialtiesRes.data) {
         const organized = organizeSpecialties(specialtiesRes.data);
         setSpecialties(organized);
+      }
+      if (citiesRes.data) {
+        const formattedCities = citiesRes.data.map(city => ({
+          ...city,
+          kljucne_tacke: Array.isArray(city.kljucne_tacke) 
+            ? city.kljucne_tacke.filter((item): item is string => typeof item === 'string')
+            : []
+        }));
+        setCities(formattedCities);
       }
     } catch (error) {
       console.error('Error fetching data:', error);
@@ -494,6 +536,171 @@ export default function AdminPanel() {
     }
   };
 
+  // Cities management functions
+  const createSlug = (name: string): string => {
+    return name
+      .toLowerCase()
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/đ/g, 'd')
+      .replace(/č/g, 'c')
+      .replace(/ć/g, 'c')
+      .replace(/š/g, 's')
+      .replace(/ž/g, 'z')
+      .replace(/\s+/g, '-')
+      .replace(/[^a-z0-9-]/g, '');
+  };
+
+  const handleCreateCity = async (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    try {
+      const slug = createSlug(cityForm.naziv);
+      
+      const { error } = await supabase
+        .from('gradovi')
+        .insert([{
+          ...cityForm,
+          slug,
+          kljucne_tacke: cityForm.kljucne_tacke
+        }]);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Grad je uspješno kreiran"
+      });
+
+      setCityForm({
+        naziv: '',
+        slug: '',
+        opis: '',
+        detaljni_opis: '',
+        populacija: '',
+        broj_bolnica: 0,
+        broj_doktora: 0,
+        broj_klinika: 0,
+        hitna_pomoc: '124',
+        kljucne_tacke: [],
+        aktivan: true
+      });
+      setNewKeyPoint('');
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleUpdateCity = async () => {
+    if (!editingCity) return;
+    
+    try {
+      const slug = createSlug(cityForm.naziv);
+      
+      const { error } = await supabase
+        .from('gradovi')
+        .update({
+          ...cityForm,
+          slug,
+          kljucne_tacke: cityForm.kljucne_tacke
+        })
+        .eq('id', editingCity.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Grad je uspješno ažuriran"
+      });
+
+      setEditingCity(null);
+      setCityForm({
+        naziv: '',
+        slug: '',
+        opis: '',
+        detaljni_opis: '',
+        populacija: '',
+        broj_bolnica: 0,
+        broj_doktora: 0,
+        broj_klinika: 0,
+        hitna_pomoc: '124',
+        kljucne_tacke: [],
+        aktivan: true
+      });
+      setNewKeyPoint('');
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteCity = async (cityId: string) => {
+    try {
+      const { error } = await supabase
+        .from('gradovi')
+        .delete()
+        .eq('id', cityId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Grad je uspješno obrisan"
+      });
+
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const startEditCity = (city: City) => {
+    setEditingCity(city);
+    setCityForm({
+      naziv: city.naziv,
+      slug: city.slug,
+      opis: city.opis,
+      detaljni_opis: city.detaljni_opis,
+      populacija: city.populacija || '',
+      broj_bolnica: city.broj_bolnica,
+      broj_doktora: city.broj_doktora,
+      broj_klinika: city.broj_klinika,
+      hitna_pomoc: city.hitna_pomoc,
+      kljucne_tacke: city.kljucne_tacke || [],
+      aktivan: city.aktivan
+    });
+  };
+
+  const addKeyPoint = () => {
+    if (newKeyPoint.trim()) {
+      setCityForm({
+        ...cityForm,
+        kljucne_tacke: [...cityForm.kljucne_tacke, newKeyPoint.trim()]
+      });
+      setNewKeyPoint('');
+    }
+  };
+
+  const removeKeyPoint = (index: number) => {
+    setCityForm({
+      ...cityForm,
+      kljucne_tacke: cityForm.kljucne_tacke.filter((_, i) => i !== index)
+    });
+  };
+
   const getAllSpecialties = (specs: Specialty[]): Specialty[] => {
     let result: Specialty[] = [];
     specs.forEach(spec => {
@@ -551,7 +758,7 @@ export default function AdminPanel() {
         </div>
 
         <Tabs defaultValue="doctors" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-3">
+          <TabsList className="grid w-full grid-cols-4">
             <TabsTrigger value="doctors" className="flex items-center gap-2">
               <Stethoscope className="h-4 w-4" />
               Doktori
@@ -560,8 +767,12 @@ export default function AdminPanel() {
               <Building2 className="h-4 w-4" />
               Klinike
             </TabsTrigger>
-            <TabsTrigger value="specialties" className="flex items-center gap-2">
+            <TabsTrigger value="cities" className="flex items-center gap-2">
               <MapPin className="h-4 w-4" />
+              Gradovi
+            </TabsTrigger>
+            <TabsTrigger value="specialties" className="flex items-center gap-2">
+              <Stethoscope className="h-4 w-4" />
               Specijalnosti
             </TabsTrigger>
           </TabsList>
@@ -985,6 +1196,222 @@ export default function AdminPanel() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          </TabsContent>
+
+          <TabsContent value="cities" className="space-y-6">
+            <Card className="p-6">
+              <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
+                <Plus className="h-5 w-5" />
+                {editingCity ? 'Uredi grad' : 'Dodaj novi grad'}
+              </h2>
+              
+              <form onSubmit={editingCity ? (e) => { e.preventDefault(); handleUpdateCity(); } : handleCreateCity} className="space-y-4">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <Input
+                    placeholder="Naziv grada"
+                    value={cityForm.naziv}
+                    onChange={(e) => setCityForm({ ...cityForm, naziv: e.target.value })}
+                    required
+                  />
+                  <Input
+                    placeholder="Populacija (npr. 275,524)"
+                    value={cityForm.populacija}
+                    onChange={(e) => setCityForm({ ...cityForm, populacija: e.target.value })}
+                  />
+                </div>
+
+                <Textarea
+                  placeholder="Kratak opis grada"
+                  value={cityForm.opis}
+                  onChange={(e) => setCityForm({ ...cityForm, opis: e.target.value })}
+                  required
+                  rows={2}
+                />
+
+                <Textarea
+                  placeholder="Detaljan opis zdravstvene infrastrukture"
+                  value={cityForm.detaljni_opis}
+                  onChange={(e) => setCityForm({ ...cityForm, detaljni_opis: e.target.value })}
+                  required
+                  rows={4}
+                />
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Broj bolnica</label>
+                    <Input
+                      type="number"
+                      placeholder="Broj bolnica"
+                      value={cityForm.broj_bolnica}
+                      onChange={(e) => setCityForm({ ...cityForm, broj_bolnica: parseInt(e.target.value) || 0 })}
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Broj doktora (procjena)</label>
+                    <Input
+                      type="number"
+                      placeholder="Broj doktora"
+                      value={cityForm.broj_doktora}
+                      onChange={(e) => setCityForm({ ...cityForm, broj_doktora: parseInt(e.target.value) || 0 })}
+                      min="0"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Broj klinika (procjena)</label>
+                    <Input
+                      type="number"
+                      placeholder="Broj klinika"
+                      value={cityForm.broj_klinika}
+                      onChange={(e) => setCityForm({ ...cityForm, broj_klinika: parseInt(e.target.value) || 0 })}
+                      min="0"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Broj hitne pomoći</label>
+                  <Input
+                    placeholder="Broj hitne pomoći (npr. 124)"
+                    value={cityForm.hitna_pomoc}
+                    onChange={(e) => setCityForm({ ...cityForm, hitna_pomoc: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Ključne tačke (zdravstvene institucije, usluge)</label>
+                  <div className="flex gap-2 mb-2">
+                    <Input
+                      placeholder="Dodaj ključnu tačku"
+                      value={newKeyPoint}
+                      onChange={(e) => setNewKeyPoint(e.target.value)}
+                      onKeyPress={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addKeyPoint();
+                        }
+                      }}
+                    />
+                    <Button type="button" onClick={addKeyPoint} variant="outline">
+                      <Plus className="h-4 w-4" />
+                    </Button>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {cityForm.kljucne_tacke.map((point, index) => (
+                      <div key={index} className="flex items-center gap-2 bg-primary/10 px-3 py-1 rounded-full">
+                        <span className="text-sm">{point}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeKeyPoint(index)}
+                          className="text-destructive hover:text-destructive/80"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="checkbox"
+                    id="aktivan"
+                    checked={cityForm.aktivan}
+                    onChange={(e) => setCityForm({ ...cityForm, aktivan: e.target.checked })}
+                    className="rounded"
+                  />
+                  <label htmlFor="aktivan" className="text-sm font-medium">Aktivan</label>
+                </div>
+
+                <div className="flex gap-2">
+                  <Button type="submit" variant="medical">
+                    {editingCity ? 'Ažuriraj grad' : 'Dodaj grad'}
+                  </Button>
+                  {editingCity && (
+                    <Button type="button" variant="outline" onClick={() => {
+                      setEditingCity(null);
+                      setCityForm({
+                        naziv: '',
+                        slug: '',
+                        opis: '',
+                        detaljni_opis: '',
+                        populacija: '',
+                        broj_bolnica: 0,
+                        broj_doktora: 0,
+                        broj_klinika: 0,
+                        hitna_pomoc: '124',
+                        kljucne_tacke: [],
+                        aktivan: true
+                      });
+                      setNewKeyPoint('');
+                    }}>
+                      Otkaži
+                    </Button>
+                  )}
+                </div>
+              </form>
+            </Card>
+
+            <Card className="p-6">
+              <h3 className="text-lg font-semibold mb-4">Postojeći gradovi</h3>
+              <div className="space-y-3">
+                {cities.map(city => (
+                  <div key={city.id} className="flex items-start justify-between p-4 border rounded-lg hover:bg-muted/50 transition-colors">
+                    <div className="flex-1">
+                      <div className="flex items-center gap-2 mb-2">
+                        <h4 className="font-semibold text-lg">{city.naziv}</h4>
+                        {!city.aktivan && (
+                          <span className="text-xs bg-destructive/10 text-destructive px-2 py-1 rounded">
+                            Neaktivan
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-muted-foreground mb-2">{city.opis}</p>
+                      <div className="grid grid-cols-2 md:grid-cols-4 gap-2 text-xs">
+                        <div>
+                          <span className="font-medium">Populacija:</span> {city.populacija || 'N/A'}
+                        </div>
+                        <div>
+                          <span className="font-medium">Bolnice:</span> {city.broj_bolnica}
+                        </div>
+                        <div>
+                          <span className="font-medium">Doktori:</span> {city.broj_doktora}+
+                        </div>
+                        <div>
+                          <span className="font-medium">Klinike:</span> {city.broj_klinika}+
+                        </div>
+                      </div>
+                      {city.kljucne_tacke && city.kljucne_tacke.length > 0 && (
+                        <div className="mt-2">
+                          <span className="text-xs font-medium">Ključne tačke:</span>
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {city.kljucne_tacke.slice(0, 3).map((point, idx) => (
+                              <span key={idx} className="text-xs bg-primary/10 px-2 py-1 rounded">
+                                {point}
+                              </span>
+                            ))}
+                            {city.kljucne_tacke.length > 3 && (
+                              <span className="text-xs text-muted-foreground">
+                                +{city.kljucne_tacke.length - 3} više
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex gap-2 ml-4">
+                      <Button variant="outline" size="sm" onClick={() => startEditCity(city)}>
+                        <Edit className="h-4 w-4" />
+                      </Button>
+                      <Button variant="destructive" size="sm" onClick={() => handleDeleteCity(city.id)}>
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </div>
                   </div>
                 ))}
               </div>
