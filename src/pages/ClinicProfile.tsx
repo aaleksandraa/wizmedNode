@@ -36,7 +36,7 @@ interface Doctor {
 }
 
 export default function ClinicProfile() {
-  const { id } = useParams();
+  const { slug } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [clinic, setClinic] = useState<Clinic | null>(null);
@@ -45,24 +45,32 @@ export default function ClinicProfile() {
   const [selectedImage, setSelectedImage] = useState(0);
 
   useEffect(() => {
-    if (id) {
+    if (slug) {
       fetchClinicData();
     }
-  }, [id]);
+  }, [slug]);
 
   const fetchClinicData = async () => {
     try {
-      const [clinicRes, doctorsRes] = await Promise.all([
-        supabase.from('klinike').select('*').eq('id', id).single(),
-        supabase.from('doktori').select('*').eq('klinika_id', id)
+      const { data: clinicData } = await supabase
+        .from('klinike')
+        .select('*')
+        .eq('slug', slug)
+        .single();
+      
+      if (!clinicData) {
+        navigate('/');
+        return;
+      }
+      
+      const [doctorsRes] = await Promise.all([
+        supabase.from('doktori').select('*').eq('klinika_id', clinicData.id)
       ]);
 
-      if (clinicRes.data) {
-        setClinic({
-          ...clinicRes.data,
-          slike: Array.isArray(clinicRes.data.slike) ? clinicRes.data.slike : []
-        });
-      }
+      setClinic({
+        ...clinicData,
+        slike: Array.isArray(clinicData.slike) ? clinicData.slike : []
+      });
       if (doctorsRes.data) {
         setDoctors(doctorsRes.data);
       }

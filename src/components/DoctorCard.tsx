@@ -19,6 +19,7 @@ interface Doctor {
   phone: string;
   image: string;
   acceptsOnline: boolean;
+  slug?: string;
 }
 
 interface DoctorCardProps {
@@ -63,7 +64,7 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           </div>
           
           <div className="flex gap-2 flex-wrap">
-            <Link to={`/doctor/${doctor.id}`}>
+            <Link to={`/doktor/${doctor.slug}`}>
               <Button variant="outline" size="sm" className="flex items-center gap-1">
                 <Eye className="w-4 h-4" />
                 Profil

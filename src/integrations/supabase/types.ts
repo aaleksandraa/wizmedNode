@@ -27,7 +27,9 @@ export type Database = {
           klinika_id: string | null
           klinika_naziv: string | null
           klinika_slike: Json | null
+          latitude: number | null
           lokacija: string
+          longitude: number | null
           ocjena: number | null
           odmori: Json | null
           opis: string | null
@@ -36,8 +38,10 @@ export type Database = {
           prihvata_online: boolean | null
           prihvata_ostalo: boolean | null
           radno_vrijeme: Json | null
+          slika_profila: string | null
           slika_url: string | null
           slot_trajanje_minuti: number | null
+          slug: string | null
           specijalnost: string
           specijalnost_id: string | null
           telefon: string
@@ -56,7 +60,9 @@ export type Database = {
           klinika_id?: string | null
           klinika_naziv?: string | null
           klinika_slike?: Json | null
+          latitude?: number | null
           lokacija: string
+          longitude?: number | null
           ocjena?: number | null
           odmori?: Json | null
           opis?: string | null
@@ -65,8 +71,10 @@ export type Database = {
           prihvata_online?: boolean | null
           prihvata_ostalo?: boolean | null
           radno_vrijeme?: Json | null
+          slika_profila?: string | null
           slika_url?: string | null
           slot_trajanje_minuti?: number | null
+          slug?: string | null
           specijalnost: string
           specijalnost_id?: string | null
           telefon: string
@@ -85,7 +93,9 @@ export type Database = {
           klinika_id?: string | null
           klinika_naziv?: string | null
           klinika_slike?: Json | null
+          latitude?: number | null
           lokacija?: string
+          longitude?: number | null
           ocjena?: number | null
           odmori?: Json | null
           opis?: string | null
@@ -94,8 +104,10 @@ export type Database = {
           prihvata_online?: boolean | null
           prihvata_ostalo?: boolean | null
           radno_vrijeme?: Json | null
+          slika_profila?: string | null
           slika_url?: string | null
           slot_trajanje_minuti?: number | null
+          slug?: string | null
           specijalnost?: string
           specijalnost_id?: string | null
           telefon?: string
@@ -178,10 +190,13 @@ export type Database = {
           email: string | null
           grad: string
           id: string
+          latitude: number | null
+          longitude: number | null
           naziv: string
           opis: string | null
           radno_vrijeme: Json | null
           slike: Json | null
+          slug: string | null
           telefon: string
           updated_at: string | null
           website: string | null
@@ -193,10 +208,13 @@ export type Database = {
           email?: string | null
           grad: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           naziv: string
           opis?: string | null
           radno_vrijeme?: Json | null
           slike?: Json | null
+          slug?: string | null
           telefon: string
           updated_at?: string | null
           website?: string | null
@@ -208,10 +226,13 @@ export type Database = {
           email?: string | null
           grad?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           naziv?: string
           opis?: string | null
           radno_vrijeme?: Json | null
           slike?: Json | null
+          slug?: string | null
           telefon?: string
           updated_at?: string | null
           website?: string | null

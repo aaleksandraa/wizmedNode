@@ -46,7 +46,7 @@ interface Review {
 }
 
 export default function DoctorProfile() {
-  const { id } = useParams<{ id: string }>();
+  const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { toast } = useToast();
   const navigate = useNavigate();
@@ -64,20 +64,25 @@ export default function DoctorProfile() {
   });
 
   useEffect(() => {
-    if (id) {
+    if (slug) {
       fetchDoctor();
+    }
+  }, [slug]);
+
+  useEffect(() => {
+    if (doctor) {
       fetchReviews();
       fetchServices();
       fetchBookedSlots();
     }
-  }, [id]);
+  }, [doctor]);
 
   const fetchServices = async () => {
-    if (!id) return;
+    if (!doctor?.id) return;
     const { data } = await supabase
       .from('usluge')
       .select('*')
-      .eq('doktor_id', id)
+      .eq('doktor_id', doctor.id)
       .eq('aktivan', true);
     
     if (data) {
@@ -86,11 +91,11 @@ export default function DoctorProfile() {
   };
 
   const fetchBookedSlots = async () => {
-    if (!id) return;
+    if (!doctor?.id) return;
     const { data } = await supabase
       .from('termini')
       .select('datum_vrijeme, trajanje_minuti')
-      .eq('doktor_id', id)
+      .eq('doktor_id', doctor.id)
       .in('status', ['zakazan', 'potvrden']);
     
     if (data) {
@@ -99,12 +104,12 @@ export default function DoctorProfile() {
   };
 
   const fetchDoctor = async () => {
-    if (!id) return;
+    if (!slug) return;
 
     const { data, error } = await supabase
       .from('doktori')
       .select('*')
-      .eq('id', id)
+      .eq('slug', slug)
       .single();
 
     if (error) {
@@ -117,12 +122,12 @@ export default function DoctorProfile() {
   };
 
   const fetchReviews = async () => {
-    if (!id) return;
+    if (!doctor?.id) return;
 
     const { data } = await supabase
       .from('ocjene')
       .select('id, ocjena, komentar, created_at, user_id')
-      .eq('doktor_id', id)
+      .eq('doktor_id', doctor.id)
       .order('created_at', { ascending: false });
 
     if (data) {

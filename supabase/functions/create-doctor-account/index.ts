@@ -100,18 +100,18 @@ serve(async (req) => {
     }
 
     // Assign doctor role in user_roles table
-    const { error: roleError } = await supabaseAdmin
+    const { error: roleAssignError } = await supabaseAdmin
       .from('user_roles')
       .insert({
         user_id: authData.user.id,
         role: 'doctor'
       })
 
-    if (roleError) {
+    if (roleAssignError) {
       // Cleanup on error
       await supabaseAdmin.auth.admin.deleteUser(authData.user.id)
       await supabaseAdmin.from('doktori').delete().eq('id', doctorData.id)
-      throw roleError
+      throw roleAssignError
     }
 
     return new Response(

@@ -35,13 +35,13 @@ const App = () => (
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/klinike" element={<Clinics />} />
-              <Route path="/klinika/:id" element={<ClinicProfile />} />
+              <Route path="/klinika/:slug" element={<ClinicProfile />} />
               <Route path="/klinike/specijalnost/:specijalnost" element={<ClinicsBySpecialty />} />
               <Route path="/specijalnosti" element={<Specialties />} />
               <Route path="/dashboard" element={<Dashboard />} />
               <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
               <Route path="/admin" element={<AdminPanel />} />
-              <Route path="/doctor/:id" element={<DoctorProfile />} />
+              <Route path="/doktor/:slug" element={<DoctorProfile />} />
               <Route path="/specijalnost/:naziv" element={<SpecialtyLanding />} />
               <Route path="/gradovi" element={<Cities />} />
               <Route path="/grad/:grad" element={<CityLanding />} />

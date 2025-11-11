@@ -19,6 +19,7 @@ interface Clinic {
   slike: string[];
   radno_vrijeme: any;
   doktori?: any[];
+  slug?: string;
 }
 
 interface ClinicCardProps {

@@ -22,8 +22,12 @@ interface Doctor {
   klinika_id?: string;
   specijalnost_id?: string;
   slika_url?: string;
+  slika_profila?: string;
   grad: string;
   lokacija: string;
+  latitude?: number;
+  longitude?: number;
+  radno_vrijeme?: any;
 }
 
 interface Clinic {
@@ -38,6 +42,8 @@ interface Clinic {
   slike: any[];
   radno_vrijeme: any;
   aktivan: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface Specialty {
@@ -89,7 +95,19 @@ export default function AdminPanel() {
     klinika_id: '',
     opis: '',
     grad: '',
-    lokacija: ''
+    lokacija: '',
+    latitude: '',
+    longitude: '',
+    slika_profila: '',
+    radno_vrijeme: {
+      ponedeljak: { open: '08:00', close: '20:00', closed: false },
+      utorak: { open: '08:00', close: '20:00', closed: false },
+      sreda: { open: '08:00', close: '20:00', closed: false },
+      četvrtak: { open: '08:00', close: '20:00', closed: false },
+      petak: { open: '08:00', close: '20:00', closed: false },
+      subota: { open: '09:00', close: '15:00', closed: false },
+      nedelja: { open: '09:00', close: '15:00', closed: true }
+    }
   });
   
   const [clinicForm, setClinicForm] = useState({
@@ -100,6 +118,8 @@ export default function AdminPanel() {
     telefon: '',
     email: '',
     website: '',
+    latitude: '',
+    longitude: '',
     radno_vrijeme: {
       ponedeljak: { open: '08:00', close: '20:00', closed: false },
       utorak: { open: '08:00', close: '20:00', closed: false },
@@ -229,7 +249,16 @@ export default function AdminPanel() {
       setDoctorForm({
         ime: '', prezime: '', email: '', password: '', telefon: '', 
         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-        grad: '', lokacija: ''
+        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+        radno_vrijeme: {
+          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+          utorak: { open: '08:00', close: '20:00', closed: false },
+          sreda: { open: '08:00', close: '20:00', closed: false },
+          četvrtak: { open: '08:00', close: '20:00', closed: false },
+          petak: { open: '08:00', close: '20:00', closed: false },
+          subota: { open: '09:00', close: '15:00', closed: false },
+          nedelja: { open: '09:00', close: '15:00', closed: true }
+        }
       });
       
       fetchData();
@@ -258,7 +287,11 @@ export default function AdminPanel() {
           klinika_id: doctorForm.klinika_id || null,
           opis: doctorForm.opis,
           grad: doctorForm.grad,
-          lokacija: doctorForm.lokacija
+          lokacija: doctorForm.lokacija,
+          latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
+          longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
+          slika_profila: doctorForm.slika_profila || null,
+          radno_vrijeme: doctorForm.radno_vrijeme
         })
         .eq('id', editingDoctor.id);
 
@@ -273,7 +306,16 @@ export default function AdminPanel() {
       setDoctorForm({
         ime: '', prezime: '', email: '', password: '', telefon: '', 
         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-        grad: '', lokacija: ''
+        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+        radno_vrijeme: {
+          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+          utorak: { open: '08:00', close: '20:00', closed: false },
+          sreda: { open: '08:00', close: '20:00', closed: false },
+          četvrtak: { open: '08:00', close: '20:00', closed: false },
+          petak: { open: '08:00', close: '20:00', closed: false },
+          subota: { open: '09:00', close: '15:00', closed: false },
+          nedelja: { open: '09:00', close: '15:00', closed: true }
+        }
       });
       fetchData();
     } catch (error: any) {
@@ -316,7 +358,15 @@ export default function AdminPanel() {
       const { error } = await supabase
         .from('klinike')
         .insert([{
-          ...clinicForm,
+          naziv: clinicForm.naziv,
+          opis: clinicForm.opis,
+          adresa: clinicForm.adresa,
+          grad: clinicForm.grad,
+          telefon: clinicForm.telefon,
+          email: clinicForm.email,
+          website: clinicForm.website,
+          latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
+          longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
           radno_vrijeme: clinicForm.radno_vrijeme
         }]);
 
@@ -329,6 +379,7 @@ export default function AdminPanel() {
 
       setClinicForm({
         naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+        latitude: '', longitude: '',
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -364,6 +415,8 @@ export default function AdminPanel() {
           telefon: clinicForm.telefon,
           email: clinicForm.email,
           website: clinicForm.website,
+          latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
+          longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
           radno_vrijeme: clinicForm.radno_vrijeme
         })
         .eq('id', editingClinic.id);
@@ -378,6 +431,7 @@ export default function AdminPanel() {
       setEditingClinic(null);
       setClinicForm({
         naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+        latitude: '', longitude: '',
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -480,7 +534,19 @@ export default function AdminPanel() {
       klinika_id: doctor.klinika_id || '',
       opis: doctor.opis || '',
       grad: doctor.grad,
-      lokacija: doctor.lokacija
+      lokacija: doctor.lokacija,
+      latitude: doctor.latitude?.toString() || '',
+      longitude: doctor.longitude?.toString() || '',
+      slika_profila: doctor.slika_profila || '',
+      radno_vrijeme: doctor.radno_vrijeme || {
+        ponedeljak: { open: '08:00', close: '20:00', closed: false },
+        utorak: { open: '08:00', close: '20:00', closed: false },
+        sreda: { open: '08:00', close: '20:00', closed: false },
+        četvrtak: { open: '08:00', close: '20:00', closed: false },
+        petak: { open: '08:00', close: '20:00', closed: false },
+        subota: { open: '09:00', close: '15:00', closed: false },
+        nedelja: { open: '09:00', close: '15:00', closed: true }
+      }
     });
   };
 
@@ -494,6 +560,8 @@ export default function AdminPanel() {
       telefon: clinic.telefon,
       email: clinic.email || '',
       website: clinic.website || '',
+      latitude: clinic.latitude?.toString() || '',
+      longitude: clinic.longitude?.toString() || '',
       radno_vrijeme: clinic.radno_vrijeme || {
         ponedeljak: { open: '08:00', close: '20:00', closed: false },
         utorak: { open: '08:00', close: '20:00', closed: false },
@@ -534,6 +602,71 @@ export default function AdminPanel() {
         variant: "destructive"
       });
     }
+  };
+
+  const handleUpdateSpecialty = async () => {
+    if (!editingSpecialty) return;
+    
+    try {
+      const { error } = await supabase
+        .from('specijalnosti')
+        .update({
+          naziv: specialtyForm.naziv,
+          parent_id: specialtyForm.parent_id || null,
+          opis: specialtyForm.opis
+        })
+        .eq('id', editingSpecialty.id);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Specijalnost je uspješno ažurirana"
+      });
+
+      setEditingSpecialty(null);
+      setSpecialtyForm({ naziv: '', parent_id: '', opis: '' });
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const handleDeleteSpecialty = async (specialtyId: string) => {
+    try {
+      const { error } = await supabase
+        .from('specijalnosti')
+        .delete()
+        .eq('id', specialtyId);
+
+      if (error) throw error;
+
+      toast({
+        title: "Uspjeh",
+        description: "Specijalnost je uspješno obrisana"
+      });
+
+      fetchData();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.message,
+        variant: "destructive"
+      });
+    }
+  };
+
+  const startEditSpecialty = (specialty: Specialty) => {
+    setEditingSpecialty(specialty);
+    setSpecialtyForm({
+      naziv: specialty.naziv,
+      parent_id: specialty.parent_id || '',
+      opis: specialty.opis || ''
+    });
   };
 
   // Cities management functions
@@ -888,7 +1021,16 @@ export default function AdminPanel() {
                       setDoctorForm({
                         ime: '', prezime: '', email: '', password: '', telefon: '', 
                         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-                        grad: '', lokacija: ''
+                        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+                        radno_vrijeme: {
+                          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+                          utorak: { open: '08:00', close: '20:00', closed: false },
+                          sreda: { open: '08:00', close: '20:00', closed: false },
+                          četvrtak: { open: '08:00', close: '20:00', closed: false },
+                          petak: { open: '08:00', close: '20:00', closed: false },
+                          subota: { open: '09:00', close: '15:00', closed: false },
+                          nedelja: { open: '09:00', close: '15:00', closed: true }
+                        }
                       });
                     }}>
                       Otkaži
@@ -1038,19 +1180,20 @@ export default function AdminPanel() {
                   </Button>
                   {editingClinic && (
                     <Button type="button" variant="outline" onClick={() => {
-                      setEditingClinic(null);
-                      setClinicForm({
-                        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
-                        radno_vrijeme: {
-                          ponedeljak: { open: '08:00', close: '20:00', closed: false },
-                          utorak: { open: '08:00', close: '20:00', closed: false },
-                          sreda: { open: '08:00', close: '20:00', closed: false },
-                          četvrtak: { open: '08:00', close: '20:00', closed: false },
-                          petak: { open: '08:00', close: '20:00', closed: false },
-                          subota: { open: '09:00', close: '15:00', closed: false },
-                          nedelja: { open: '09:00', close: '15:00', closed: true }
-                        }
-                      });
+      setEditingClinic(null);
+      setClinicForm({
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
+        latitude: '', longitude: '',
+        radno_vrijeme: {
+          ponedeljak: { open: '08:00', close: '20:00', closed: false },
+          utorak: { open: '08:00', close: '20:00', closed: false },
+          sreda: { open: '08:00', close: '20:00', closed: false },
+          četvrtak: { open: '08:00', close: '20:00', closed: false },
+          petak: { open: '08:00', close: '20:00', closed: false },
+          subota: { open: '09:00', close: '15:00', closed: false },
+          nedelja: { open: '09:00', close: '15:00', closed: true }
+        }
+      });
                     }}>
                       Otkaži
                     </Button>
@@ -1123,10 +1266,10 @@ export default function AdminPanel() {
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <Plus className="h-5 w-5" />
-                Dodaj specijalnost
+                {editingSpecialty ? 'Uredi specijalnost' : 'Dodaj specijalnost'}
               </h2>
               
-              <form onSubmit={handleCreateSpecialty} className="space-y-4">
+              <form onSubmit={editingSpecialty ? (e) => { e.preventDefault(); handleUpdateSpecialty(); } : handleCreateSpecialty} className="space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <Input
                     placeholder="Naziv specijalnosti"
@@ -1156,8 +1299,16 @@ export default function AdminPanel() {
                   onChange={(e) => setSpecialtyForm({ ...specialtyForm, opis: e.target.value })}
                 />
                 <Button type="submit" variant="medical">
-                  Dodaj specijalnost
+                  {editingSpecialty ? 'Ažuriraj specijalnost' : 'Dodaj specijalnost'}
                 </Button>
+                {editingSpecialty && (
+                  <Button type="button" variant="outline" onClick={() => {
+                    setEditingSpecialty(null);
+                    setSpecialtyForm({ naziv: '', parent_id: '', opis: '' });
+                  }}>
+                    Otkaži
+                  </Button>
+                )}
               </form>
             </Card>
 
@@ -1186,14 +1337,14 @@ export default function AdminPanel() {
                           <p className="font-medium">{sub.naziv}</p>
                           <p className="text-sm text-muted-foreground">{sub.opis}</p>
                         </div>
-                        <div className="flex gap-2">
-                          <Button variant="outline" size="sm">
-                            <Edit className="h-4 w-4" />
-                          </Button>
-                          <Button variant="destructive" size="sm">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
+                      <div className="flex gap-2">
+                        <Button variant="outline" size="sm" onClick={() => startEditSpecialty(category)}>
+                          <Edit className="h-4 w-4" />
+                        </Button>
+                        <Button variant="destructive" size="sm" onClick={() => handleDeleteSpecialty(category.id)}>
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                       </div>
                     ))}
                   </div>
