@@ -1,17 +1,16 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { clinicsAPI, doctorsAPI } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star, Calendar } from 'lucide-react';
-import { DoctorCard } from '@/components/DoctorCard';
+import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star } from 'lucide-react';
 import { MapView } from '@/components/MapView';
 import { Helmet } from 'react-helmet-async';
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -22,17 +21,20 @@ interface Clinic {
   slike: any;
   radno_vrijeme: any;
   aktivan: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
   opis?: string;
-  slika_url?: string;
+  slika_profila?: string;
   ocjena?: number;
   broj_ocjena?: number;
+  slug: string;
 }
 
 export default function ClinicProfile() {
@@ -52,28 +54,22 @@ export default function ClinicProfile() {
 
   const fetchClinicData = async () => {
     try {
-      const { data: clinicData } = await supabase
-        .from('klinike')
-        .select('*')
-        .eq('slug', slug)
-        .single();
+      const response = await clinicsAPI.getBySlug(slug!);
+      const clinicData = response.data;
       
       if (!clinicData) {
-        navigate('/');
+        navigate('/klinike');
         return;
       }
       
-      const [doctorsRes] = await Promise.all([
-        supabase.from('doktori').select('*').eq('klinika_id', clinicData.id)
-      ]);
-
       setClinic({
         ...clinicData,
         slike: Array.isArray(clinicData.slike) ? clinicData.slike : []
       });
-      if (doctorsRes.data) {
-        setDoctors(doctorsRes.data);
-      }
+
+      // Fetch doctors for this clinic
+      const doctorsResponse = await doctorsAPI.getAll({ klinika_id: clinicData.id });
+      setDoctors(doctorsResponse.data || []);
     } catch (error) {
       console.error('Error fetching clinic data:', error);
       toast({
@@ -81,6 +77,7 @@ export default function ClinicProfile() {
         description: "Nije moguće učitati podatke o klinici",
         variant: "destructive"
       });
+      navigate('/klinike');
     } finally {
       setLoading(false);
     }
@@ -121,7 +118,7 @@ export default function ClinicProfile() {
     if (!radno_vrijeme) return { status: 'Nepoznato', color: 'gray' };
 
     const now = new Date();
-    const currentDay = now.getDay(); // 0 = Sunday, 1 = Monday, etc.
+    const currentDay = now.getDay();
     const dayMapping = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
     const today = dayMapping[currentDay];
     
@@ -179,22 +176,19 @@ export default function ClinicProfile() {
 
       <div className="min-h-screen bg-gradient-primary">
         <div className="max-w-7xl mx-auto p-6">
-          {/* Header */}
-        <div className="flex items-center gap-4 mb-6">
-          <Button variant="outline" onClick={() => navigate('/klinike')}>
-            <ArrowLeft className="h-4 w-4 mr-2" />
-            Nazad
-          </Button>
-          <h1 className="text-3xl font-bold">{clinic.naziv}</h1>
-          <Badge variant={currentStatus.color === 'green' ? 'default' : 'destructive'}>
-            {currentStatus.status}
-          </Badge>
-        </div>
+          <div className="flex items-center gap-4 mb-6">
+            <Button variant="outline" onClick={() => navigate('/klinike')}>
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Nazad
+            </Button>
+            <h1 className="text-3xl font-bold">{clinic.naziv}</h1>
+            <Badge variant={currentStatus.color === 'green' ? 'default' : 'destructive'}>
+              {currentStatus.status}
+            </Badge>
+          </div>
 
         <div className="grid lg:grid-cols-3 gap-6">
-          {/* Main Content */}
           <div className="lg:col-span-2 space-y-6">
-            {/* Images */}
             {clinic.slike && clinic.slike.length > 0 && (
               <Card className="p-6">
                 <h2 className="text-xl font-semibold mb-4">Galerija</h2>
@@ -207,7 +201,7 @@ export default function ClinicProfile() {
                     />
                   </div>
                   <div className="grid grid-cols-4 gap-2">
-                    {clinic.slike.map((img, idx) => (
+                    {clinic.slike.map((img: string, idx: number) => (
                       <img
                         key={idx}
                         src={img}
@@ -223,7 +217,6 @@ export default function ClinicProfile() {
               </Card>
             )}
 
-            {/* Description */}
             {clinic.opis && (
               <Card className="p-6">
                 <h2 className="text-xl font-semibold mb-4">O klinici</h2>
@@ -231,7 +224,6 @@ export default function ClinicProfile() {
               </Card>
             )}
 
-            {/* Doctors */}
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4">Naši doktori</h2>
               {doctors.length > 0 ? (
@@ -261,7 +253,7 @@ export default function ClinicProfile() {
                             variant="outline" 
                             size="sm" 
                             className="mt-3 w-full"
-                            onClick={() => navigate(`/doctor/${doctor.id}`)}
+                            onClick={() => navigate(`/doktor/${doctor.slug}`)}
                           >
                             Vidi profil
                           </Button>
@@ -276,9 +268,7 @@ export default function ClinicProfile() {
             </Card>
           </div>
 
-          {/* Sidebar */}
           <div className="space-y-6">
-            {/* Contact Info */}
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4">Kontakt informacije</h2>
               <div className="space-y-4">
@@ -328,7 +318,6 @@ export default function ClinicProfile() {
               </div>
             </Card>
 
-            {/* Working Hours */}
             {clinic.radno_vrijeme && (
               <Card className="p-6">
                 <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
@@ -339,15 +328,14 @@ export default function ClinicProfile() {
               </Card>
             )}
 
-            {/* Map */}
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4 flex items-center gap-2">
                 <MapPin className="h-5 w-5" />
                 Lokacija na mapi
               </h2>
               <MapView
-                latitude={43.8564}
-                longitude={18.4131}
+                latitude={clinic.latitude || 43.8564}
+                longitude={clinic.longitude || 18.4131}
                 markerLabel={clinic.naziv}
                 className="h-[400px]"
               />
@@ -356,7 +344,6 @@ export default function ClinicProfile() {
               </p>
             </Card>
 
-            {/* Book Appointment */}
             <Card className="p-6">
               <h2 className="text-xl font-semibold mb-4">Rezervišite termin</h2>
               <p className="text-muted-foreground mb-4">
@@ -385,4 +372,4 @@ export default function ClinicProfile() {
       </div>
      </>
    );
- }
+}

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { citiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,7 +8,7 @@ import { MapPin, Users, Building2, ArrowRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 interface City {
-  id: string;
+  id: number;
   naziv: string;
   slug: string;
   opis: string;
@@ -28,14 +28,8 @@ export default function Cities() {
 
   const fetchCities = async () => {
     try {
-      const { data, error } = await supabase
-        .from('gradovi')
-        .select('id, naziv, slug, opis, populacija, broj_doktora, broj_klinika')
-        .eq('aktivan', true)
-        .order('naziv');
-
-      if (error) throw error;
-      setCities(data || []);
+      const response = await citiesAPI.getAll();
+      setCities(response.data || []);
     } catch (error) {
       console.error('Error fetching cities:', error);
     } finally {

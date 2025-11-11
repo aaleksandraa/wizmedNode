@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { specialtiesAPI, doctorsAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -8,10 +8,10 @@ import { Stethoscope, ChevronRight } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 interface Specialty {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
-  parent_id?: string;
+  parent_id?: number;
   children?: Specialty[];
   doctorCount?: number;
 }
@@ -27,25 +27,21 @@ export default function Specialties() {
 
   const fetchSpecialties = async () => {
     try {
-      const { data: specialtiesData, error: specError } = await supabase
-        .from('specijalnosti')
-        .select('*')
-        .eq('aktivan', true);
+      const [specialtiesResponse, doctorsResponse] = await Promise.all([
+        specialtiesAPI.getAll(),
+        doctorsAPI.getAll()
+      ]);
 
-      if (specError) throw specError;
-
-      // Get doctor counts for each specialty
-      const { data: doctorsData } = await supabase
-        .from('doktori')
-        .select('specijalnost');
+      const specialtiesData = specialtiesResponse.data || [];
+      const doctorsData = doctorsResponse.data || [];
 
       const doctorCounts: { [key: string]: number } = {};
-      doctorsData?.forEach(doc => {
+      doctorsData.forEach((doc: any) => {
         doctorCounts[doc.specijalnost] = (doctorCounts[doc.specijalnost] || 0) + 1;
       });
 
       // Organize specialties with counts
-      const organized = organizeSpecialties(specialtiesData || []);
+      const organized = organizeSpecialties(specialtiesData);
       const withCounts = organized.map(spec => ({
         ...spec,
         doctorCount: doctorCounts[spec.naziv] || 0

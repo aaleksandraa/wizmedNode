@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { doctorsAPI, appointmentsAPI, servicesAPI } from '@/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,7 +16,7 @@ import { format } from 'date-fns';
 import { AddAppointmentForm } from '@/components/AddAppointmentForm';
 
 interface DoctorProfile {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
@@ -36,7 +36,7 @@ interface DoctorProfile {
 }
 
 interface Service {
-  id: string;
+  id: number;
   naziv: string;
   cijena: number;
   trajanje_minuti: number;
@@ -45,7 +45,7 @@ interface Service {
 }
 
 interface Appointment {
-  id: string;
+  id: number;
   datum_vrijeme: string;
   razlog: string;
   napomene?: string;
@@ -107,58 +107,15 @@ export default function DoctorDashboard() {
     }
   }, [isDoctor]);
 
-  // Real-time subscription for appointments
-  useEffect(() => {
-    if (!profile?.id) return;
-
-    const channel = supabase
-      .channel('doctor-appointments')
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'termini',
-          filter: `doktor_id=eq.${profile.id}`
-        },
-        () => {
-          fetchAppointments();
-        }
-      )
-      .subscribe();
-
-    return () => {
-      supabase.removeChannel(channel);
-    };
-  }, [profile?.id]);
+  // Note: Real-time subscriptions removed - use polling or manual refresh if needed
 
   const checkDoctorStatus = async () => {
     if (!user) return;
 
-    // Primary: read role from profiles (RLS allows own profile)
-    const { data: profileRow } = await supabase
-      .from('profiles')
-      .select('role')
-      .eq('user_id', user.id)
-      .maybeSingle();
-
-    if (profileRow?.role === 'doctor') {
+    // Check if user has doctor role (Laravel provides role in user object)
+    if (user.role === 'doctor' || user.role === 'admin') {
       setIsDoctor(true);
       return;
-    }
-
-    // Fallback: if doctor exists with this email, treat as doctor (UI access only; RLS still protects data)
-    if (user.email) {
-      const { data: doc } = await supabase
-        .from('doktori')
-        .select('id')
-        .eq('email', user.email)
-        .maybeSingle();
-
-      if (doc) {
-        setIsDoctor(true);
-        return;
-      }
     }
 
     setLoading(false);
@@ -176,105 +133,67 @@ export default function DoctorDashboard() {
   const fetchDoctorProfile = async () => {
     if (!user?.email) return;
 
-    const { data, error } = await supabase
-      .from('doktori')
-      .select('*')
-      .eq('email', user.email)
-      .single();
+    try {
+      const response = await doctorsAPI.getMyProfile();
+      const data = response.data;
 
-    if (data && !error) {
-      setProfile(data);
-      if (data.radno_vrijeme && typeof data.radno_vrijeme === 'object') {
-        setWorkingHours(data.radno_vrijeme as any);
+      if (data) {
+        setProfile(data);
+        if (data.radno_vrijeme && typeof data.radno_vrijeme === 'object') {
+          setWorkingHours(data.radno_vrijeme as any);
+        }
+        if (data.pauze && Array.isArray(data.pauze)) {
+          setBreaks(data.pauze as Array<{ od: string; do: string }>);
+        }
+        if (data.odmori && Array.isArray(data.odmori)) {
+          setHolidays(data.odmori as Array<{ od: string; do: string; razlog: string }>);
+        }
       }
-      if (data.pauze && Array.isArray(data.pauze)) {
-        setBreaks(data.pauze as Array<{ od: string; do: string }>);
-      }
-      if (data.odmori && Array.isArray(data.odmori)) {
-        setHolidays(data.odmori as Array<{ od: string; do: string; razlog: string }>);
-      }
+    } catch (error) {
+      console.error('Error fetching doctor profile:', error);
     }
   };
 
   const fetchServices = async () => {
     if (!user?.email) return;
 
-    const { data: doctorData } = await supabase
-      .from('doktori')
-      .select('id')
-      .eq('email', user.email)
-      .single();
-
-    if (doctorData) {
-      const { data, error } = await supabase
-        .from('usluge')
-        .select('*')
-        .eq('doktor_id', doctorData.id)
-        .order('created_at', { ascending: false });
-
-      if (data && !error) {
-        setServices(data);
+    try {
+      const response = await servicesAPI.getMy();
+      if (response.data) {
+        setServices(response.data);
       }
+    } catch (error) {
+      console.error('Error fetching services:', error);
     }
   };
 
   const fetchAppointments = async () => {
     if (!user?.email) return;
 
-    const { data: doctorData } = await supabase
-      .from('doktori')
-      .select('id')
-      .eq('email', user.email)
-      .single();
+    try {
+      const response = await appointmentsAPI.getDoctorAppointments();
+      const data = response.data || [];
 
-    if (doctorData) {
-      const { data, error } = await supabase
-        .from('termini')
-        .select('*')
-        .eq('doktor_id', doctorData.id)
-        .order('datum_vrijeme', { ascending: true });
-
-      if (data && !error) {
-        // Use security definer function to fetch patient profiles
-        let profilesMap: Record<string, any> = {};
+      // Laravel already includes user data in the response
+      const formattedAppointments = data.map((apt: any) => {
+        // Handle guest appointments (no user_id) or use guest_* fields
+        const isGuest = !apt.user_id || apt.guest_ime;
         
-        if (user.email) {
-          const { data: profilesData } = await supabase
-            .rpc('get_patient_info_for_doctor_appointments', {
-              doctor_email_param: user.email
-            });
-          
-          if (profilesData) {
-            profilesMap = profilesData.reduce((acc: Record<string, any>, profile: any) => {
-              acc[profile.user_id] = profile;
-              return acc;
-            }, {} as Record<string, any>);
+        return {
+          ...apt,
+          user: isGuest ? {
+            ime: apt.guest_ime || '',
+            prezime: apt.guest_prezime || ''
+          } : {
+            ime: apt.user?.ime || '',
+            prezime: apt.user?.prezime || ''
           }
-        }
-
-        const formattedAppointments = data.map(apt => {
-          // Extract guest info from notes if user_id is null
-          let guestName = '';
-          let guestSurname = '';
-          
-          if (!apt.user_id && apt.napomene) {
-            const nameMatch = apt.napomene.match(/Ime:\s*(.+)/);
-            const surnameMatch = apt.napomene.match(/Prezime:\s*(.+)/);
-            if (nameMatch) guestName = nameMatch[1].trim();
-            if (surnameMatch) guestSurname = surnameMatch[1].trim();
-          }
-
-          return {
-            ...apt,
-            user: apt.user_id ? (profilesMap[apt.user_id] || {}) : {
-              ime: guestName,
-              prezime: guestSurname
-            }
-          };
-        });
-        
-        setAppointments(formattedAppointments);
-      }
+        };
+      });
+      
+      setAppointments(formattedAppointments);
+    } catch (error) {
+      console.error('Error fetching appointments:', error);
     }
   };
 
@@ -289,35 +208,29 @@ export default function DoctorDashboard() {
       grad: profile.grad,
       lokacija: profile.lokacija,
       opis: profile.opis,
-      klinika_naziv: profile.klinika_naziv,
-      klinika_adresa: profile.klinika_adresa,
       prihvata_online: profile.prihvata_online,
       slot_trajanje_minuti: profile.slot_trajanje_minuti,
-      prihvata_ostalo: profile.prihvata_ostalo,
       radno_vrijeme: workingHours,
       pauze: breaks,
       odmori: holidays
     };
 
-    const { error } = await supabase
-      .from('doktori')
-      .update(updateData)
-      .eq('email', user.email);
-
-    if (error) {
-      console.error('Error updating profile:', error);
-      toast({
-        title: "Greška",
-        description: error.message || "Nije moguće ažurirati profil",
-        variant: "destructive"
-      });
-    } else {
+    try {
+      await doctorsAPI.updateProfile(updateData);
+      
       toast({
         title: "Uspjeh",
         description: "Profil je uspješno ažuriran"
       });
       setEditingProfile(false);
       fetchDoctorProfile();
+    } catch (error: any) {
+      console.error('Error updating profile:', error);
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće ažurirati profil",
+        variant: "destructive"
+      });
     }
   };
 
@@ -341,20 +254,15 @@ export default function DoctorDashboard() {
   const addService = async () => {
     if (!profile) return;
 
-    const { error } = await supabase
-      .from('usluge')
-      .insert({
-        doktor_id: profile.id,
-        ...newService
+    try {
+      await servicesAPI.create({
+        naziv: newService.naziv,
+        cijena: newService.cijena,
+        trajanje_minuti: newService.trajanje_minuti,
+        opis: newService.opis,
+        aktivan: newService.aktivan
       });
 
-    if (error) {
-      toast({
-        title: "Greška",
-        description: "Nije moguće dodati uslugu",
-        variant: "destructive"
-      });
-    } else {
       toast({
         title: "Uspjeh",
         description: "Usluga je uspješno dodana"
@@ -368,29 +276,31 @@ export default function DoctorDashboard() {
         aktivan: true
       });
       fetchServices();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće dodati uslugu",
+        variant: "destructive"
+      });
     }
   };
 
-  const deleteService = async (serviceId: string) => {
-    const { error } = await supabase
-      .from('usluge')
-      .delete()
-      .eq('id', serviceId);
+  const deleteService = async (serviceId: number) => {
+    try {
+      await servicesAPI.delete(serviceId);
 
-    if (error) {
-      toast({
-        title: "Greška",
-        description: "Nije moguće obrisati uslugu",
-        variant: "destructive"
-      });
-    } else {
       toast({
         title: "Uspjeh",
         description: "Usluga je uspješno obrisana"
       });
       fetchServices();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće obrisati uslugu",
+        variant: "destructive"
+      });
     }
-
   };
 
   const openEditService = (service: Service) => {
@@ -401,43 +311,38 @@ export default function DoctorDashboard() {
   const saveEditedService = async () => {
     if (!editingServiceData) return;
     const { id, naziv, cijena, trajanje_minuti, opis, aktivan } = editingServiceData;
-    const { error } = await supabase
-      .from('usluge')
-      .update({ naziv, cijena, trajanje_minuti, opis, aktivan })
-      .eq('id', id);
+    
+    try {
+      await servicesAPI.update(id, { naziv, cijena, trajanje_minuti, opis, aktivan });
 
-    if (error) {
-      toast({
-        title: 'Greška',
-        description: 'Nije moguće ažurirati uslugu',
-        variant: 'destructive'
-      });
-    } else {
       toast({ title: 'Uspjeh', description: 'Usluga je ažurirana' });
       setShowEditService(false);
       setEditingServiceData(null);
       fetchServices();
+    } catch (error: any) {
+      toast({
+        title: 'Greška',
+        description: error.response?.data?.message || 'Nije moguće ažurirati uslugu',
+        variant: 'destructive'
+      });
     }
   };
 
-  const updateAppointmentStatus = async (appointmentId: string, newStatus: string) => {
-    const { error } = await supabase
-      .from('termini')
-      .update({ status: newStatus })
-      .eq('id', appointmentId);
+  const updateAppointmentStatus = async (appointmentId: number, newStatus: string) => {
+    try {
+      await appointmentsAPI.updateStatus(appointmentId, newStatus);
 
-    if (error) {
-      toast({
-        title: "Greška",
-        description: "Nije moguće ažurirati status termina",
-        variant: "destructive"
-      });
-    } else {
       toast({
         title: "Uspjeh",
         description: "Status termina je ažuriran"
       });
       fetchAppointments();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće ažurirati status termina",
+        variant: "destructive"
+      });
     }
   };
 

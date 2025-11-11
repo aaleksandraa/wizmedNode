@@ -7,7 +7,7 @@ import { Card } from '@/components/ui/card';
 import { Separator } from '@/components/ui/separator';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Textarea } from '@/components/ui/textarea';
-import { supabase } from '@/integrations/supabase/client';
+import { specialtiesAPI } from '@/services/api';
 import { Heart } from 'lucide-react';
 
 type RegistrationType = 'patient' | 'doctor' | 'clinic';
@@ -34,14 +34,13 @@ export default function Auth() {
 
   useEffect(() => {
     const fetchSpecialties = async () => {
-      const { data } = await supabase
-        .from('specijalnosti')
-        .select('id, naziv')
-        .eq('aktivan', true)
-        .order('naziv');
-      
-      if (data) {
-        setSpecialties(data);
+      try {
+        const response = await specialtiesAPI.getAll();
+        if (response.data) {
+          setSpecialties(response.data);
+        }
+      } catch (error) {
+        console.error('Error fetching specialties:', error);
       }
     };
 

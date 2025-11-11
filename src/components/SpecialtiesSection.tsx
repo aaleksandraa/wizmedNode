@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { specialtiesAPI, doctorsAPI } from "@/services/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Heart, Brain, Eye, Bone, Baby, Stethoscope, Pill, Activity } from "lucide-react";
@@ -54,23 +54,20 @@ export function SpecialtiesSection() {
 
   const fetchSpecialties = async () => {
     try {
-      const { data: specialtiesData } = await supabase
-        .from('specijalnosti')
-        .select('*')
-        .eq('aktivan', true)
-        .is('parent_id', null)
-        .limit(8);
+      const [specialtiesResponse, doctorsResponse] = await Promise.all([
+        specialtiesAPI.getAll(),
+        doctorsAPI.getAll()
+      ]);
 
-      const { data: doctorsData } = await supabase
-        .from('doktori')
-        .select('specijalnost');
+      const specialtiesData = specialtiesResponse.data?.filter((s: any) => !s.parent_id).slice(0, 8) || [];
+      const doctorsData = doctorsResponse.data || [];
 
       const doctorCounts: { [key: string]: number } = {};
-      doctorsData?.forEach(doc => {
+      doctorsData.forEach((doc: any) => {
         doctorCounts[doc.specijalnost] = (doctorCounts[doc.specijalnost] || 0) + 1;
       });
 
-      const formatted = (specialtiesData || []).map(spec => ({
+      const formatted = specialtiesData.map((spec: any) => ({
         name: spec.naziv,
         icon: iconMap[spec.naziv] || Stethoscope,
         color: colorMap[spec.naziv] || "bg-primary",

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
+import { doctorsAPI } from "@/services/api";
 import { DoctorCard } from "@/components/DoctorCard";
 import { DoctorsMapView } from "@/components/DoctorsMapView";
 import { Input } from "@/components/ui/input";
@@ -68,15 +68,11 @@ export function FeaturedDoctors() {
 
   async function fetchFeaturedDoctors() {
     try {
-      const { data, error } = await supabase
-        .from('doktori')
-        .select('*')
-        .order('ocjena', { ascending: false });
+      const response = await doctorsAPI.getAll({ sort_by: 'ocjena', sort_order: 'desc', per_page: 100 });
+      const data = response.data.data || [];
 
-      if (error) throw error;
-
-      const formattedDoctors: DoctorCardProps[] = (data || []).map(doctor => ({
-        id: doctor.id,
+      const formattedDoctors: DoctorCardProps[] = data.map((doctor: any) => ({
+        id: doctor.id.toString(),
         name: `${doctor.ime} ${doctor.prezime}`,
         specialty: doctor.specijalnost,
         rating: doctor.ocjena || 0,
@@ -84,8 +80,9 @@ export function FeaturedDoctors() {
         location: doctor.grad,
         nextAvailable: "Dostupno",
         phone: doctor.telefon,
-        image: "/placeholder.svg",
-        acceptsOnline: doctor.prihvata_online
+        image: doctor.slika_profila || "/placeholder.svg",
+        acceptsOnline: doctor.prihvata_online,
+        slug: doctor.slug
       }));
 
       setDoctors(formattedDoctors);

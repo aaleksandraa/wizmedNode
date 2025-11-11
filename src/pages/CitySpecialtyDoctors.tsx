@@ -1,15 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { doctorsAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { DoctorCard } from '@/components/DoctorCard';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { Button } from '@/components/ui/button';
-import { ArrowLeft, MapPin, Stethoscope } from 'lucide-react';
+import { MapPin, Stethoscope } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
@@ -22,6 +22,7 @@ interface Doctor {
   prihvata_online?: boolean;
   opis?: string;
   radno_vrijeme?: any;
+  slug: string;
 }
 
 const cityNames: Record<string, string> = {
@@ -68,24 +69,18 @@ export default function CitySpecialtyDoctors() {
 
   const fetchDoctors = async () => {
     try {
-      let query = supabase
-        .from('doktori')
-        .select('*')
-        .order('ocjena', { ascending: false });
-
+      const params: any = {};
+      
       if (cityName) {
-        query = query.ilike('grad', `%${cityName}%`);
+        params.grad = cityName;
       }
-
       if (specialtyName) {
-        query = query.ilike('specijalnost', `%${specialtyName}%`);
+        params.specijalnost = specialtyName;
       }
 
-      const { data, error } = await query;
+      const response = await doctorsAPI.getAll(params);
 
-      if (error) throw error;
-
-      const doctorsData: Doctor[] = data?.map(doctor => ({
+      const doctorsData: Doctor[] = (response.data || []).map((doctor: any) => ({
         id: doctor.id,
         ime: doctor.ime,
         prezime: doctor.prezime,
@@ -98,8 +93,9 @@ export default function CitySpecialtyDoctors() {
         broj_ocjena: doctor.broj_ocjena || 0,
         prihvata_online: doctor.prihvata_online || false,
         opis: doctor.opis,
-        radno_vrste: doctor.radno_vrijeme
-      })) || [];
+        radno_vrijeme: doctor.radno_vrijeme,
+        slug: doctor.slug
+      })).sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0));
 
       setDoctors(doctorsData);
     } catch (error) {
@@ -240,7 +236,7 @@ export default function CitySpecialtyDoctors() {
                   <DoctorCard
                     key={doctor.id}
                     doctor={{
-                      id: doctor.id,
+                      id: doctor.id.toString(),
                       name: `${doctor.ime} ${doctor.prezime}`,
                       specialty: doctor.specijalnost,
                       location: doctor.grad,

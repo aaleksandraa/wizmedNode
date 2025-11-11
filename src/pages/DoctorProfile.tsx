@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useParams, Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { doctorsAPI, reviewsAPI } from '@/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -19,7 +19,7 @@ import { Breadcrumb } from '@/components/Breadcrumb';
 import { Helmet } from 'react-helmet-async';
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
@@ -35,7 +35,7 @@ interface Doctor {
 }
 
 interface Review {
-  id: string;
+  id: number;
   ocjena: number;
   komentar?: string;
   created_at: string;
@@ -79,71 +79,57 @@ export default function DoctorProfile() {
 
   const fetchServices = async () => {
     if (!doctor?.id) return;
-    const { data } = await supabase
-      .from('usluge')
-      .select('*')
-      .eq('doktor_id', doctor.id)
-      .eq('aktivan', true);
-    
-    if (data) {
-      setServices(data);
+    try {
+      const response = await doctorsAPI.getServices(doctor.id);
+      setServices(response.data || []);
+    } catch (error) {
+      console.error('Error fetching services:', error);
     }
   };
 
   const fetchBookedSlots = async () => {
     if (!doctor?.id) return;
-    const { data } = await supabase
-      .from('termini')
-      .select('datum_vrijeme, trajanje_minuti')
-      .eq('doktor_id', doctor.id)
-      .in('status', ['zakazan', 'potvrden']);
-    
-    if (data) {
-      setBookedSlots(data);
+    try {
+      const response = await doctorsAPI.getBookedSlots(doctor.id);
+      setBookedSlots(response.data || []);
+    } catch (error) {
+      console.error('Error fetching booked slots:', error);
     }
   };
 
   const fetchDoctor = async () => {
     if (!slug) return;
 
-    const { data, error } = await supabase
-      .from('doktori')
-      .select('*')
-      .eq('slug', slug)
-      .single();
-
-    if (error) {
+    try {
+      const response = await doctorsAPI.getBySlug(slug);
+      setDoctor(response.data);
+    } catch (error) {
       console.error('Error fetching doctor:', error);
       navigate('/');
-    } else {
-      setDoctor(data);
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   };
 
   const fetchReviews = async () => {
     if (!doctor?.id) return;
 
-    const { data } = await supabase
-      .from('ocjene')
-      .select('id, ocjena, komentar, created_at, user_id')
-      .eq('doktor_id', doctor.id)
-      .order('created_at', { ascending: false });
-
-    if (data) {
-      // Fetch user profiles separately
-      const userIds = data.map(r => r.user_id).filter(Boolean);
-      const { data: profiles } = await supabase
-        .from('profiles')
-        .select('user_id, ime, prezime')
-        .in('user_id', userIds);
-
-      const profileMap = new Map(profiles?.map(p => [p.user_id, p]) || []);
-
-      setReviews(data.map(review => ({
-        ...review,
-        user: profileMap.get(review.user_id) || { ime: 'Anoniman', prezime: 'korisnik' }
+    try {
+      const response = await reviewsAPI.getDoctorReviews(doctor.id);
+      const data = response.data || [];
+      
+      setReviews(data.map((review: any) => ({
+        id: review.id,
+        ocjena: review.ocjena,
+        komentar: review.komentar,
+        created_at: review.created_at,
+        user: {
+          ime: review.user?.ime || 'Anoniman',
+          prezime: review.user?.prezime || 'korisnik'
+        }
       })));
+    } catch (error) {
+      console.error('Error fetching reviews:', error);
     }
   };
 
@@ -151,22 +137,13 @@ export default function DoctorProfile() {
     e.preventDefault();
     if (!user || !doctor) return;
 
-    const { error } = await supabase
-      .from('ocjene')
-      .insert([{
-        user_id: user.id,
+    try {
+      await reviewsAPI.create({
         doktor_id: doctor.id,
         ocjena: newReview.ocjena,
-        komentar: newReview.komentar
-      }]);
-
-    if (error) {
-      toast({
-        title: "Greška",
-        description: "Nije moguće poslati recenziju",
-        variant: "destructive"
+        komentar: newReview.komentar || null
       });
-    } else {
+
       toast({
         title: "Uspjeh",
         description: "Recenzija je uspješno poslana"
@@ -174,7 +151,13 @@ export default function DoctorProfile() {
       setShowReviewForm(false);
       setNewReview({ ocjena: 5, komentar: '' });
       fetchReviews();
-      fetchDoctor(); // Refresh doctor data to update rating
+      fetchDoctor();
+    } catch (error: any) {
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće poslati recenziju",
+        variant: "destructive"
+      });
     }
   };
 

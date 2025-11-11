@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { citiesAPI, doctorsAPI, clinicsAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { DoctorCard } from '@/components/DoctorCard';
 import { ClinicCard } from '@/components/ClinicCard';
@@ -13,7 +13,7 @@ import { MapPin, Hospital, PhoneCall, Users, Building2, Stethoscope } from 'luci
 import { Helmet } from 'react-helmet-async';
 
 interface City {
-  id: string;
+  id: number;
   naziv: string;
   slug: string;
   opis: string;
@@ -27,7 +27,7 @@ interface City {
 }
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
@@ -37,10 +37,11 @@ interface Doctor {
   ocjena?: number;
   broj_ocjena?: number;
   prihvata_online?: boolean;
+  slug: string;
 }
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -70,21 +71,15 @@ export default function CityLanding() {
 
   const fetchCityData = async () => {
     try {
-      // Fetch city info
-      const { data: cityData, error: cityError } = await supabase
-        .from('gradovi')
-        .select('*')
-        .eq('slug', grad)
-        .eq('aktivan', true)
-        .maybeSingle();
+      const cityResponse = await citiesAPI.getBySlug(grad!);
+      const cityData = cityResponse.data;
 
-      if (cityError || !cityData) {
-        console.error('City not found:', cityError);
+      if (!cityData) {
+        console.error('City not found');
         setLoading(false);
         return;
       }
 
-      // Format city data to handle kljucne_tacke
       const formattedCity: City = {
         ...cityData,
         kljucne_tacke: Array.isArray(cityData.kljucne_tacke)
@@ -94,50 +89,36 @@ export default function CityLanding() {
 
       setCity(formattedCity);
 
-      // Fetch doctors
-      const { data: doctorsData, error: doctorsError } = await supabase
-        .from('doktori')
-        .select('*')
-        .ilike('grad', `%${formattedCity.naziv}%`)
-        .order('ocjena', { ascending: false });
+      const [doctorsResponse, clinicsResponse] = await Promise.all([
+        doctorsAPI.getAll({ grad: formattedCity.naziv }),
+        clinicsAPI.getAll({ grad: formattedCity.naziv })
+      ]);
 
-      if (doctorsError) throw doctorsError;
-
-      const formattedDoctors: Doctor[] = doctorsData?.map(doctor => ({
-        id: doctor.id,
-        ime: doctor.ime,
-        prezime: doctor.prezime,
-        specijalnost: doctor.specijalnost,
-        grad: doctor.grad,
-        lokacija: doctor.lokacija,
-        telefon: doctor.telefon,
-        ocjena: doctor.ocjena || 0,
-        broj_ocjena: doctor.broj_ocjena || 0,
-        prihvata_online: doctor.prihvata_online || false
-      })) || [];
+      const formattedDoctors: Doctor[] = (doctorsResponse.data || [])
+        .map((doctor: any) => ({
+          id: doctor.id,
+          ime: doctor.ime,
+          prezime: doctor.prezime,
+          specijalnost: doctor.specijalnost,
+          grad: doctor.grad,
+          lokacija: doctor.lokacija,
+          telefon: doctor.telefon,
+          ocjena: doctor.ocjena || 0,
+          broj_ocjena: doctor.broj_ocjena || 0,
+          prihvata_online: doctor.prihvata_online || false,
+          slug: doctor.slug
+        }))
+        .sort((a: Doctor, b: Doctor) => (b.ocjena || 0) - (a.ocjena || 0));
 
       setDoctors(formattedDoctors);
 
-      // Extract unique specialties
       const uniqueSpecialties = [...new Set(formattedDoctors.map(d => d.specijalnost))];
       setSpecialties(uniqueSpecialties);
 
-      // Fetch clinics
-      const { data: clinicsData, error: clinicsError } = await supabase
-        .from('klinike')
-        .select(`
-          *,
-          doktori:doktori(id, ime, prezime, specijalnost)
-        `)
-        .eq('aktivan', true)
-        .ilike('grad', `%${formattedCity.naziv}%`);
-
-      if (clinicsError) throw clinicsError;
-
-      const formattedClinics: Clinic[] = clinicsData?.map(clinic => ({
+      const formattedClinics: Clinic[] = (clinicsResponse.data || []).map((clinic: any) => ({
         ...clinic,
         slike: Array.isArray(clinic.slike) ? clinic.slike.filter((s): s is string => typeof s === 'string') : []
-      })) || [];
+      }));
 
       setClinics(formattedClinics);
     } catch (error) {
@@ -182,15 +163,11 @@ export default function CityLanding() {
     }))
   };
 
-  const avgRating = doctors.length > 0 
-    ? (doctors.reduce((sum, d) => sum + (d.ocjena || 0), 0) / doctors.length).toFixed(1)
-    : '0.0';
-
   return (
     <>
       <Helmet>
         <title>Doktori i klinike u {city.naziv}u - Zakažite pregled online | MediBIH</title>
-        <meta name="description" content={`${city.detaljni_opis} Pronađite ${doctors.length} doktora i ${clinics.length} klinika u {city.naziv}u. Zakažite pregled online.`} />
+        <meta name="description" content={`${city.detaljni_opis} Pronađite ${doctors.length} doktora i ${clinics.length} klinika u ${city.naziv}u. Zakažite pregled online.`} />
         <meta name="keywords" content={`doktor ${city.naziv}, klinika ${city.naziv}, pregled ${city.naziv}, zdravstvo ${city.naziv}, ljekari ${city.naziv}`} />
         <meta property="og:title" content={`Doktori i klinike u ${city.naziv}u`} />
         <meta property="og:description" content={city.opis} />
@@ -209,7 +186,6 @@ export default function CityLanding() {
             { label: city.naziv }
           ]} />
 
-          {/* Hero Section */}
           <header className="mb-12">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center">
@@ -225,7 +201,6 @@ export default function CityLanding() {
               </div>
             </div>
 
-            {/* Stats Cards */}
             <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
               <Card>
                 <CardContent className="pt-6 flex items-center gap-4">
@@ -266,7 +241,6 @@ export default function CityLanding() {
             </div>
           </header>
 
-          {/* About City */}
           <Card className="mb-12">
             <CardHeader>
               <CardTitle>O zdravstvu u {city.naziv}u</CardTitle>
@@ -301,7 +275,6 @@ export default function CityLanding() {
             </CardContent>
           </Card>
 
-          {/* Specialties Filter */}
           {specialties.length > 0 && (
             <Card className="mb-8">
               <CardHeader>
@@ -324,7 +297,6 @@ export default function CityLanding() {
             </Card>
           )}
 
-          {/* Doctors & Clinics Tabs */}
           <Tabs defaultValue="doctors" className="w-full">
             <TabsList className="grid w-full max-w-md mx-auto grid-cols-2 mb-8">
               <TabsTrigger value="doctors" className="flex items-center gap-2">
@@ -360,7 +332,7 @@ export default function CityLanding() {
                     <DoctorCard
                       key={doctor.id}
                       doctor={{
-                        id: doctor.id,
+                        id: doctor.id.toString(),
                         name: `${doctor.ime} ${doctor.prezime}`,
                         specialty: doctor.specijalnost,
                         location: doctor.grad,
@@ -386,7 +358,7 @@ export default function CityLanding() {
                 </div>
               ) : clinics.length === 0 ? (
                 <Card className="p-12 text-center">
-                  <Building2 className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
+                  <Building2 className="w-16 w-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                   <h3 className="text-xl font-semibold mb-2">
                     Nema registrovanih klinika
                   </h3>

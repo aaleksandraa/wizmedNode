@@ -1,7 +1,20 @@
 import React, { createContext, useContext, useEffect, useState } from 'react';
-import { User, Session } from '@supabase/supabase-js';
-import { supabase } from '@/integrations/supabase/client';
+import { authAPI } from '@/services/api';
 import { useToast } from '@/components/ui/use-toast';
+
+interface User {
+  id: number;
+  name: string;
+  ime: string;
+  prezime: string;
+  email: string;
+  telefon?: string;
+  datum_rodjenja?: string;
+  adresa?: string;
+  grad?: string;
+  role: string;
+  permissions?: string[];
+}
 
 type RegistrationType = 'patient' | 'doctor' | 'clinic';
 
@@ -17,120 +30,155 @@ interface RegistrationData {
 
 interface AuthContextType {
   user: User | null;
-  session: Session | null;
   loading: boolean;
   signUp: (email: string, password: string, ime: string, prezime: string, type?: RegistrationType, data?: RegistrationData) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any }>;
   signOut: () => Promise<void>;
+  refreshUser: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
+  // Load user from localStorage and validate token on mount
   useEffect(() => {
-    // Get initial session first
-    const getInitialSession = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      setSession(session);
-      setUser(session?.user ?? null);
+    const initAuth = async () => {
+      const token = localStorage.getItem('auth_token');
+      const savedUser = localStorage.getItem('user');
+      
+      if (token && savedUser) {
+        try {
+          // Validate token by fetching current user
+          const response = await authAPI.getUser();
+          setUser(response.data.user);
+          localStorage.setItem('user', JSON.stringify(response.data.user));
+        } catch (error) {
+          // Token invalid, clear storage
+          localStorage.removeItem('auth_token');
+          localStorage.removeItem('user');
+          setUser(null);
+        }
+      }
+      
       setLoading(false);
     };
 
-    getInitialSession();
-
-    // Set up auth state listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(
-      (event, session) => {
-        console.log('Auth state change:', event, session?.user?.email);
-        setSession(session);
-        setUser(session?.user ?? null);
-        setLoading(false);
-      }
-    );
-
-    return () => subscription.unsubscribe();
+    initAuth();
   }, []);
 
   const signUp = async (
-    email: string, 
-    password: string, 
-    ime: string, 
+    email: string,
+    password: string,
+    ime: string,
     prezime: string,
     type: RegistrationType = 'patient',
     data?: RegistrationData
   ) => {
-    const redirectUrl = `${window.location.origin}/`;
-    
-    // Only patient registration is allowed from public signup
-    // Doctor and clinic accounts must be created by admins
-    const { error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: redirectUrl,
-        data: {
-          ime,
-          prezime
-        }
-      }
-    });
+    try {
+      const response = await authAPI.register({
+        email,
+        password,
+        password_confirmation: password,
+        ime,
+        prezime,
+        telefon: data?.telefon,
+        grad: data?.grad,
+      });
 
-    if (error) {
+      const { user, token } = response.data;
+
+      // Save token and user
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      setUser(user);
+
       toast({
-        title: "Greška pri registraciji",
-        description: error.message,
-        variant: "destructive"
+        title: 'Registracija uspješna',
+        description: 'Dobrodošli!',
       });
-    } else {
+
+      return { error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Greška pri registraciji';
+      
       toast({
-        title: "Registracija uspješna",
-        description: "Molimo provjerite email za potvrdu računa."
+        title: 'Greška pri registraciji',
+        description: message,
+        variant: 'destructive',
       });
+
+      return { error: { message } };
     }
-
-    return { error };
   };
 
   const signIn = async (email: string, password: string) => {
-    const { error } = await supabase.auth.signInWithPassword({
-      email,
-      password
-    });
+    try {
+      const response = await authAPI.login({ email, password });
+      const { user, token } = response.data;
 
-    if (error) {
+      // Save token and user
+      localStorage.setItem('auth_token', token);
+      localStorage.setItem('user', JSON.stringify(user));
+      setUser(user);
+
       toast({
-        title: "Greška pri prijavi",
-        description: error.message,
-        variant: "destructive"
+        title: 'Prijava uspješna',
+        description: `Dobrodošli, ${user.ime}!`,
       });
-    }
 
-    return { error };
+      return { error: null };
+    } catch (error: any) {
+      const message = error.response?.data?.message || 'Greška pri prijavi';
+      
+      toast({
+        title: 'Greška pri prijavi',
+        description: message,
+        variant: 'destructive',
+      });
+
+      return { error: { message } };
+    }
   };
 
   const signOut = async () => {
-    const { error } = await supabase.auth.signOut();
-    if (error) {
+    try {
+      await authAPI.logout();
+    } catch (error) {
+      console.error('Logout error:', error);
+    } finally {
+      // Clear storage and state
+      localStorage.removeItem('auth_token');
+      localStorage.removeItem('user');
+      setUser(null);
+
       toast({
-        title: "Greška pri odjavi",
-        description: error.message,
-        variant: "destructive"
+        title: 'Odjava uspješna',
+        description: 'Doviđenja!',
       });
+    }
+  };
+
+  const refreshUser = async () => {
+    try {
+      const response = await authAPI.getUser();
+      setUser(response.data.user);
+      localStorage.setItem('user', JSON.stringify(response.data.user));
+    } catch (error) {
+      console.error('Error refreshing user:', error);
     }
   };
 
   const value = {
     user,
-    session,
     loading,
     signUp,
     signIn,
-    signOut
+    signOut,
+    refreshUser,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

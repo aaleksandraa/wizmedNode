@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { adminAPI, doctorsAPI, clinicsAPI, citiesAPI, specialtiesAPI, uploadAPI } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -12,15 +12,15 @@ import { useToast } from '@/components/ui/use-toast';
 import { Plus, Edit, Trash2, Users, Building2, Stethoscope, MapPin, Upload, Clock } from 'lucide-react';
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   email: string;
   telefon: string;
   specijalnost: string;
   opis?: string;
-  klinika_id?: string;
-  specijalnost_id?: string;
+  klinika_id?: number;
+  specijalnost_id?: number;
   slika_url?: string;
   slika_profila?: string;
   grad: string;
@@ -31,7 +31,7 @@ interface Doctor {
 }
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -47,15 +47,15 @@ interface Clinic {
 }
 
 interface Specialty {
-  id: string;
+  id: number;
   naziv: string;
-  parent_id?: string;
+  parent_id?: number;
   opis?: string;
   children?: Specialty[];
 }
 
 interface City {
-  id: string;
+  id: number;
   naziv: string;
   slug: string;
   opis: string;
@@ -161,10 +161,10 @@ export default function AdminPanel() {
   const fetchData = async () => {
     try {
       const [doctorsRes, clinicsRes, specialtiesRes, citiesRes] = await Promise.all([
-        supabase.from('doktori').select('*'),
-        supabase.from('klinike').select('*'),
-        supabase.from('specijalnosti').select('*').order('naziv'),
-        supabase.from('gradovi').select('*').order('naziv')
+        doctorsAPI.getAll(),
+        clinicsAPI.getAll(),
+        specialtiesAPI.getAll(),
+        citiesAPI.getAll()
       ]);
 
       if (doctorsRes.data) setDoctors(doctorsRes.data);
@@ -211,35 +211,35 @@ export default function AdminPanel() {
     return roots;
   };
 
-  const uploadImage = async (file: File, bucket: string) => {
-    const fileExt = file.name.split('.').pop();
-    const fileName = `${Date.now()}.${fileExt}`;
-    const filePath = `${fileName}`;
+  const uploadImage = async (file: File) => {
+    const formData = new FormData();
+    formData.append('image', file);
 
-    const { error: uploadError } = await supabase.storage
-      .from(bucket)
-      .upload(filePath, file);
-
-    if (uploadError) throw uploadError;
-
-    const { data } = supabase.storage
-      .from(bucket)
-      .getPublicUrl(filePath);
-
-    return data.publicUrl;
+    const response = await uploadAPI.uploadImage(formData);
+    return response.data.url;
   };
 
   const handleCreateDoctor = async (e: React.FormEvent) => {
     e.preventDefault();
     
     try {
-      const { data: result, error: functionError } = await supabase.functions.invoke('create-doctor-account', {
-        body: doctorForm
+      await adminAPI.createDoctor({
+        ime: doctorForm.ime,
+        prezime: doctorForm.prezime,
+        email: doctorForm.email,
+        password: doctorForm.password,
+        telefon: doctorForm.telefon,
+        specijalnost: doctorForm.specijalnost,
+        specijalnost_id: doctorForm.specijalnost_id ? parseInt(doctorForm.specijalnost_id) : null,
+        klinika_id: doctorForm.klinika_id ? parseInt(doctorForm.klinika_id) : null,
+        opis: doctorForm.opis,
+        grad: doctorForm.grad,
+        lokacija: doctorForm.lokacija,
+        latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
+        longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
+        slika_profila: doctorForm.slika_profila || null,
+        radno_vrijeme: doctorForm.radno_vrijeme
       });
-
-      if (functionError) {
-        throw new Error(functionError.message || 'Error creating doctor account');
-      }
 
       toast({
         title: "Uspjeh",
@@ -265,7 +265,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -275,27 +275,22 @@ export default function AdminPanel() {
     if (!editingDoctor) return;
     
     try {
-      const { error } = await supabase
-        .from('doktori')
-        .update({
-          ime: doctorForm.ime,
-          prezime: doctorForm.prezime,
-          email: doctorForm.email,
-          telefon: doctorForm.telefon,
-          specijalnost: doctorForm.specijalnost,
-          specijalnost_id: doctorForm.specijalnost_id || null,
-          klinika_id: doctorForm.klinika_id || null,
-          opis: doctorForm.opis,
-          grad: doctorForm.grad,
-          lokacija: doctorForm.lokacija,
-          latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
-          longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
-          slika_profila: doctorForm.slika_profila || null,
-          radno_vrijeme: doctorForm.radno_vrijeme
-        })
-        .eq('id', editingDoctor.id);
-
-      if (error) throw error;
+      await adminAPI.updateDoctor(editingDoctor.id, {
+        ime: doctorForm.ime,
+        prezime: doctorForm.prezime,
+        email: doctorForm.email,
+        telefon: doctorForm.telefon,
+        specijalnost: doctorForm.specijalnost,
+        specijalnost_id: doctorForm.specijalnost_id ? parseInt(doctorForm.specijalnost_id) : null,
+        klinika_id: doctorForm.klinika_id ? parseInt(doctorForm.klinika_id) : null,
+        opis: doctorForm.opis,
+        grad: doctorForm.grad,
+        lokacija: doctorForm.lokacija,
+        latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
+        longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
+        slika_profila: doctorForm.slika_profila || null,
+        radno_vrijeme: doctorForm.radno_vrijeme
+      });
 
       toast({
         title: "Uspjeh",
@@ -321,20 +316,15 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteDoctor = async (doctorId: string) => {
+  const handleDeleteDoctor = async (doctorId: number) => {
     try {
-      const { error } = await supabase
-        .from('doktori')
-        .delete()
-        .eq('id', doctorId);
-
-      if (error) throw error;
+      await adminAPI.deleteDoctor(doctorId);
 
       toast({
         title: "Uspjeh",
@@ -345,7 +335,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -355,22 +345,18 @@ export default function AdminPanel() {
     e.preventDefault();
     
     try {
-      const { error } = await supabase
-        .from('klinike')
-        .insert([{
-          naziv: clinicForm.naziv,
-          opis: clinicForm.opis,
-          adresa: clinicForm.adresa,
-          grad: clinicForm.grad,
-          telefon: clinicForm.telefon,
-          email: clinicForm.email,
-          website: clinicForm.website,
-          latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
-          longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
-          radno_vrijeme: clinicForm.radno_vrijeme
-        }]);
-
-      if (error) throw error;
+      await adminAPI.createClinic({
+        naziv: clinicForm.naziv,
+        opis: clinicForm.opis,
+        adresa: clinicForm.adresa,
+        grad: clinicForm.grad,
+        telefon: clinicForm.telefon,
+        email: clinicForm.email,
+        website: clinicForm.website,
+        latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
+        longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        radno_vrijeme: clinicForm.radno_vrijeme
+      });
 
       toast({
         title: "Uspjeh",
@@ -395,7 +381,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -405,23 +391,18 @@ export default function AdminPanel() {
     if (!editingClinic) return;
     
     try {
-      const { error } = await supabase
-        .from('klinike')
-        .update({
-          naziv: clinicForm.naziv,
-          opis: clinicForm.opis,
-          adresa: clinicForm.adresa,
-          grad: clinicForm.grad,
-          telefon: clinicForm.telefon,
-          email: clinicForm.email,
-          website: clinicForm.website,
-          latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
-          longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
-          radno_vrijeme: clinicForm.radno_vrijeme
-        })
-        .eq('id', editingClinic.id);
-
-      if (error) throw error;
+      await adminAPI.updateClinic(editingClinic.id, {
+        naziv: clinicForm.naziv,
+        opis: clinicForm.opis,
+        adresa: clinicForm.adresa,
+        grad: clinicForm.grad,
+        telefon: clinicForm.telefon,
+        email: clinicForm.email,
+        website: clinicForm.website,
+        latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
+        longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        radno_vrijeme: clinicForm.radno_vrijeme
+      });
 
       toast({
         title: "Uspjeh",
@@ -446,20 +427,15 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteClinic = async (clinicId: string) => {
+  const handleDeleteClinic = async (clinicId: number) => {
     try {
-      const { error } = await supabase
-        .from('klinike')
-        .delete()
-        .eq('id', clinicId);
-
-      if (error) throw error;
+      await adminAPI.deleteClinic(clinicId);
 
       toast({
         title: "Uspjeh",
@@ -470,39 +446,26 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
   };
 
-  const handleImageUpload = async (files: FileList, clinicId: string) => {
+  const handleImageUpload = async (files: FileList, clinicId: number) => {
     if (!files.length) return;
 
     setUploadingImages(true);
     try {
-      const uploadPromises = Array.from(files).map(file => 
-        uploadImage(file, 'clinic-images')
-      );
-      
+      const uploadPromises = Array.from(files).map(file => uploadImage(file));
       const imageUrls = await Promise.all(uploadPromises);
       
-      // Get current clinic images
-      const { data: clinic } = await supabase
-        .from('klinike')
-        .select('slike')
-        .eq('id', clinicId)
-        .single();
-
+      // Get current clinic
+      const clinic = clinics.find(c => c.id === clinicId);
       const currentImages = Array.isArray(clinic?.slike) ? clinic.slike : [];
       const newImages = [...currentImages, ...imageUrls];
 
-      const { error } = await supabase
-        .from('klinike')
-        .update({ slike: newImages })
-        .eq('id', clinicId);
-
-      if (error) throw error;
+      await adminAPI.updateClinic(clinicId, { slike: newImages });
 
       toast({
         title: "Uspjeh",
@@ -513,7 +476,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     } finally {
@@ -578,15 +541,11 @@ export default function AdminPanel() {
     e.preventDefault();
     
     try {
-      const { error } = await supabase
-        .from('specijalnosti')
-        .insert([{
-          naziv: specialtyForm.naziv,
-          parent_id: specialtyForm.parent_id || null,
-          opis: specialtyForm.opis
-        }]);
-
-      if (error) throw error;
+      await adminAPI.createSpecialty({
+        naziv: specialtyForm.naziv,
+        parent_id: specialtyForm.parent_id ? parseInt(specialtyForm.parent_id) : null,
+        opis: specialtyForm.opis
+      });
 
       toast({
         title: "Uspjeh",
@@ -598,7 +557,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -608,16 +567,11 @@ export default function AdminPanel() {
     if (!editingSpecialty) return;
     
     try {
-      const { error } = await supabase
-        .from('specijalnosti')
-        .update({
-          naziv: specialtyForm.naziv,
-          parent_id: specialtyForm.parent_id || null,
-          opis: specialtyForm.opis
-        })
-        .eq('id', editingSpecialty.id);
-
-      if (error) throw error;
+      await adminAPI.updateSpecialty(editingSpecialty.id, {
+        naziv: specialtyForm.naziv,
+        parent_id: specialtyForm.parent_id ? parseInt(specialtyForm.parent_id) : null,
+        opis: specialtyForm.opis
+      });
 
       toast({
         title: "Uspjeh",
@@ -630,20 +584,15 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteSpecialty = async (specialtyId: string) => {
+  const handleDeleteSpecialty = async (specialtyId: number) => {
     try {
-      const { error } = await supabase
-        .from('specijalnosti')
-        .delete()
-        .eq('id', specialtyId);
-
-      if (error) throw error;
+      await adminAPI.deleteSpecialty(specialtyId);
 
       toast({
         title: "Uspjeh",
@@ -654,7 +603,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -690,15 +639,11 @@ export default function AdminPanel() {
     try {
       const slug = createSlug(cityForm.naziv);
       
-      const { error } = await supabase
-        .from('gradovi')
-        .insert([{
-          ...cityForm,
-          slug,
-          kljucne_tacke: cityForm.kljucne_tacke
-        }]);
-
-      if (error) throw error;
+      await adminAPI.createCity({
+        ...cityForm,
+        slug,
+        kljucne_tacke: cityForm.kljucne_tacke
+      });
 
       toast({
         title: "Uspjeh",
@@ -723,7 +668,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -735,16 +680,11 @@ export default function AdminPanel() {
     try {
       const slug = createSlug(cityForm.naziv);
       
-      const { error } = await supabase
-        .from('gradovi')
-        .update({
-          ...cityForm,
-          slug,
-          kljucne_tacke: cityForm.kljucne_tacke
-        })
-        .eq('id', editingCity.id);
-
-      if (error) throw error;
+      await adminAPI.updateCity(editingCity.id, {
+        ...cityForm,
+        slug,
+        kljucne_tacke: cityForm.kljucne_tacke
+      });
 
       toast({
         title: "Uspjeh",
@@ -770,20 +710,15 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
   };
 
-  const handleDeleteCity = async (cityId: string) => {
+  const handleDeleteCity = async (cityId: number) => {
     try {
-      const { error } = await supabase
-        .from('gradovi')
-        .delete()
-        .eq('id', cityId);
-
-      if (error) throw error;
+      await adminAPI.deleteCity(cityId);
 
       toast({
         title: "Uspjeh",
@@ -794,7 +729,7 @@ export default function AdminPanel() {
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message,
+        description: error.response?.data?.message || error.message,
         variant: "destructive"
       });
     }
@@ -965,8 +900,8 @@ export default function AdminPanel() {
                     onChange={(e) => setDoctorForm({ ...doctorForm, lokacija: e.target.value })}
                     required
                   />
-                  <Select value={doctorForm.specijalnost_id} onValueChange={(value) => {
-                    const selected = getAllSpecialties(specialties).find(s => s.id === value);
+                  <Select value={doctorForm.specijalnost_id.toString()} onValueChange={(value) => {
+                    const selected = getAllSpecialties(specialties).find(s => s.id.toString() === value);
                     setDoctorForm({ 
                       ...doctorForm, 
                       specijalnost_id: value,
@@ -979,11 +914,11 @@ export default function AdminPanel() {
                     <SelectContent>
                       {specialties.map(category => (
                         <div key={category.id}>
-                          <SelectItem value={category.id} className="font-semibold">
+                          <SelectItem value={category.id.toString()} className="font-semibold">
                             {category.naziv}
                           </SelectItem>
                           {category.children?.map(sub => (
-                            <SelectItem key={sub.id} value={sub.id} className="ml-4">
+                            <SelectItem key={sub.id} value={sub.id.toString()} className="ml-4">
                               {sub.naziv}
                             </SelectItem>
                           ))}
@@ -991,7 +926,7 @@ export default function AdminPanel() {
                       ))}
                     </SelectContent>
                   </Select>
-                  <Select value={doctorForm.klinika_id} onValueChange={(value) => 
+                  <Select value={doctorForm.klinika_id.toString()} onValueChange={(value) => 
                     setDoctorForm({ ...doctorForm, klinika_id: value })
                   }>
                     <SelectTrigger>
@@ -999,7 +934,7 @@ export default function AdminPanel() {
                     </SelectTrigger>
                     <SelectContent>
                       {clinics.map(clinic => (
-                        <SelectItem key={clinic.id} value={clinic.id}>
+                        <SelectItem key={clinic.id} value={clinic.id.toString()}>
                           {clinic.naziv}
                         </SelectItem>
                       ))}
@@ -1277,7 +1212,7 @@ export default function AdminPanel() {
                     onChange={(e) => setSpecialtyForm({ ...specialtyForm, naziv: e.target.value })}
                     required
                   />
-                  <Select value={specialtyForm.parent_id} onValueChange={(value) => 
+                  <Select value={specialtyForm.parent_id.toString()} onValueChange={(value) => 
                     setSpecialtyForm({ ...specialtyForm, parent_id: value === "none" ? "" : value })
                   }>
                     <SelectTrigger>
@@ -1286,7 +1221,7 @@ export default function AdminPanel() {
                     <SelectContent>
                       <SelectItem value="none">Glavna kategorija</SelectItem>
                       {specialties.map(category => (
-                        <SelectItem key={category.id} value={category.id}>
+                        <SelectItem key={category.id} value={category.id.toString()}>
                           {category.naziv}
                         </SelectItem>
                       ))}

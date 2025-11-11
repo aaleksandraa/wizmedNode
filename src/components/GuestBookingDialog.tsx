@@ -6,7 +6,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { TimeSlotPicker } from '@/components/TimeSlotPicker';
-import { supabase } from '@/integrations/supabase/client';
+import { appointmentsAPI } from '@/services/api';
 import { useToast } from '@/hooks/use-toast';
 import { useNavigate } from 'react-router-dom';
 import { Calendar, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
@@ -14,7 +14,7 @@ import { Calendar, UserPlus, LogIn, ArrowLeft } from 'lucide-react';
 interface GuestBookingDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  doctorId: string;
+  doctorId: number;
   doctorName: string;
   doctorData: any;
   services: any[];
@@ -39,7 +39,6 @@ export function GuestBookingDialog({
   const [selectedService, setSelectedService] = useState<string>('');
   const [otherService, setOtherService] = useState('');
   
-  // Guest data
   const [guestData, setGuestData] = useState({
     ime: '',
     prezime: '',
@@ -53,7 +52,7 @@ export function GuestBookingDialog({
     if (!selectedDate || !selectedTime || !selectedService) return;
 
     const razlog = selectedService === 'ostalo' ? otherService : 
-                   services.find(s => s.id === selectedService)?.naziv || '';
+                   services.find((s: any) => s.id.toString() === selectedService)?.naziv || '';
     
     if (!razlog || !guestData.ime || !guestData.prezime || !guestData.telefon) {
       toast({
@@ -70,27 +69,23 @@ export function GuestBookingDialog({
       const datumVrijeme = new Date(selectedDate);
       datumVrijeme.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
-      const selectedServiceData = services.find(s => s.id === selectedService);
+      const selectedServiceData = services.find((s: any) => s.id.toString() === selectedService);
       const trajanje = selectedServiceData?.trajanje_minuti || doctorData?.slot_trajanje_minuti || 30;
       const cijena = selectedServiceData?.cijena || null;
-
-      const guestInfo = `\n\nGost: ${guestData.ime} ${guestData.prezime}\nTelefon: ${guestData.telefon}\nEmail: ${guestData.email || 'Nije naveden'}`;
       
-      const { error } = await supabase
-        .from('termini')
-        .insert({
-          user_id: null, // Guest appointment
-          doktor_id: doctorId,
-          datum_vrijeme: datumVrijeme.toISOString(),
-          razlog: razlog,
-          napomene: (guestData.napomene || '') + guestInfo,
-          trajanje_minuti: trajanje,
-          cijena: cijena,
-          usluga_id: selectedService === 'ostalo' ? null : selectedService,
-          status: 'zakazan'
-        });
-
-      if (error) throw error;
+      await appointmentsAPI.createGuest({
+        doktor_id: doctorId,
+        datum_vrijeme: datumVrijeme.toISOString(),
+        razlog: razlog,
+        napomene: guestData.napomene,
+        trajanje_minuti: trajanje,
+        cijena: cijena,
+        usluga_id: selectedService === 'ostalo' ? null : parseInt(selectedService),
+        guest_ime: guestData.ime,
+        guest_prezime: guestData.prezime,
+        guest_telefon: guestData.telefon,
+        guest_email: guestData.email || null
+      });
 
       toast({
         title: "Termin uspješno zakazan",
@@ -98,11 +93,11 @@ export function GuestBookingDialog({
       });
 
       onOpenChange(false);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error booking appointment:', error);
       toast({
         title: "Greška",
-        description: "Došlo je do greške pri zakazivanju termina. Pokušajte ponovo.",
+        description: error.response?.data?.message || "Došlo je do greške pri zakazivanju termina. Pokušajte ponovo.",
         variant: "destructive"
       });
     } finally {
@@ -113,7 +108,7 @@ export function GuestBookingDialog({
   return (
     <Dialog open={open} onOpenChange={(isOpen) => {
       onOpenChange(isOpen);
-      if (!isOpen) setStep('choice'); // Reset to choice when closed
+      if (!isOpen) setStep('choice');
     }}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -232,8 +227,8 @@ export function GuestBookingDialog({
                     <SelectValue placeholder="Izaberite uslugu" />
                   </SelectTrigger>
                   <SelectContent>
-                    {services.map((service) => (
-                      <SelectItem key={service.id} value={service.id}>
+                    {services.map((service: any) => (
+                      <SelectItem key={service.id} value={service.id.toString()}>
                         {service.naziv} - {service.cijena ? `${service.cijena} KM` : 'Cijena po dogovoru'} ({service.trajanje_minuti} min)
                       </SelectItem>
                     ))}

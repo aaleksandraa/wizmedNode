@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { appointmentsAPI } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -9,8 +9,8 @@ import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface AddAppointmentFormProps {
-  doctorId: string;
-  services: Array<{ id: string; naziv: string; cijena: number | null; trajanje_minuti: number }>;
+  doctorId: number;
+  services: Array<{ id: number; naziv: string; cijena: number | null; trajanje_minuti: number }>;
   workingHours: any;
   breaks: any[];
   holidays: any[];
@@ -54,41 +54,33 @@ export function AddAppointmentForm({
 
     setLoading(true);
     try {
-      // For walk-in appointments, user_id stays null
-      // Patient info is stored in notes
       const [hours, minutes] = selectedTime.split(':');
       const appointmentDateTime = new Date(selectedDate);
       appointmentDateTime.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
-      const selectedServiceData = services.find(s => s.id === selectedService);
+      const selectedServiceData = services.find((s: any) => s.id.toString() === selectedService);
       const duration = selectedServiceData?.trajanje_minuti || slotDuration;
       const price = selectedServiceData?.cijena || null;
 
-      // Create guest info for the notes
-      const guestInfo = `\n\nGost termin:\nIme: ${patientName}\nPrezime: ${patientSurname}\nTelefon: ${patientPhone}${patientEmail ? `\nEmail: ${patientEmail}` : ''}`;
-
-      const { error } = await supabase
-        .from('termini')
-        .insert({
-          user_id: null, // Walk-in appointments don't have user_id
-          doktor_id: doctorId,
-          datum_vrijeme: appointmentDateTime.toISOString(),
-          razlog: selectedServiceData?.naziv || '',
-          napomene: notes + guestInfo,
-          trajanje_minuti: duration,
-          cijena: price,
-          usluga_id: selectedService,
-          status: 'zakazan'
-        });
-
-      if (error) throw error;
+      await appointmentsAPI.createGuest({
+        doktor_id: doctorId,
+        datum_vrijeme: appointmentDateTime.toISOString(),
+        razlog: selectedServiceData?.naziv || '',
+        napomene: notes,
+        trajanje_minuti: duration,
+        cijena: price,
+        usluga_id: parseInt(selectedService),
+        guest_ime: patientName,
+        guest_prezime: patientSurname,
+        guest_telefon: patientPhone,
+        guest_email: patientEmail || null
+      });
 
       toast({
         title: "Termin uspješno zakazan",
         description: `Termin je zakazan za ${selectedDate.toLocaleDateString()} u ${selectedTime}.`
       });
 
-      // Reset form
       setSelectedDate(undefined);
       setSelectedTime('');
       setSelectedService('');
@@ -103,7 +95,7 @@ export function AddAppointmentForm({
       console.error('Error booking appointment:', error);
       toast({
         title: "Greška",
-        description: error.message || "Došlo je do greške pri zakazivanju termina.",
+        description: error.response?.data?.message || "Došlo je do greške pri zakazivanju termina.",
         variant: "destructive"
       });
     } finally {
@@ -167,8 +159,8 @@ export function AddAppointmentForm({
             <SelectValue placeholder="Izaberite uslugu" />
           </SelectTrigger>
           <SelectContent>
-            {services.map((service) => (
-              <SelectItem key={service.id} value={service.id}>
+            {services.map((service: any) => (
+              <SelectItem key={service.id} value={service.id.toString()}>
                 {service.naziv} - {service.cijena ? `${service.cijena} KM` : 'Po dogovoru'} ({service.trajanje_minuti} min)
               </SelectItem>
             ))}

@@ -5,7 +5,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { Star } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
-import { supabase } from '@/integrations/supabase/client';
+import { reviewsAPI } from '@/services/api';
 import { z } from 'zod';
 
 const reviewSchema = z.object({
@@ -16,10 +16,10 @@ const reviewSchema = z.object({
 interface RateAppointmentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  doctorId: string;
+  doctorId: number;
   doctorName: string;
-  userId: string;
-  appointmentId: string;
+  userId: number;
+  appointmentId: number;
   onSuccess?: () => void;
 }
 
@@ -46,27 +46,26 @@ export function RateAppointmentDialog({
   }, [open, doctorId, userId]);
 
   const checkExistingReview = async () => {
-    const { data } = await supabase
-      .from('ocjene')
-      .select('*')
-      .eq('user_id', userId)
-      .eq('doktor_id', doctorId)
-      .maybeSingle();
-
-    if (data) {
-      setExistingReview(data);
-      setRating(data.ocjena);
-      setComment(data.komentar || '');
-    } else {
-      setExistingReview(null);
-      setRating(0);
-      setComment('');
+    try {
+      const response = await reviewsAPI.getDoctorReviews(doctorId);
+      const userReview = response.data?.find((r: any) => r.user_id === userId);
+      
+      if (userReview) {
+        setExistingReview(userReview);
+        setRating(userReview.ocjena);
+        setComment(userReview.komentar || '');
+      } else {
+        setExistingReview(null);
+        setRating(0);
+        setComment('');
+      }
+    } catch (error) {
+      console.error('Error checking existing review:', error);
     }
   };
 
   const handleSubmit = async () => {
     try {
-      // Validate input
       const validation = reviewSchema.safeParse({
         ocjena: rating,
         komentar: comment
@@ -84,31 +83,15 @@ export function RateAppointmentDialog({
       setLoading(true);
 
       const reviewData = {
-        user_id: userId,
         doktor_id: doctorId,
         ocjena: rating,
         komentar: comment.trim() || null
       };
 
-      let error;
-
       if (existingReview) {
-        // Update existing review
-        const result = await supabase
-          .from('ocjene')
-          .update(reviewData)
-          .eq('id', existingReview.id);
-        error = result.error;
+        await reviewsAPI.update(existingReview.id, reviewData);
       } else {
-        // Insert new review
-        const result = await supabase
-          .from('ocjene')
-          .insert(reviewData);
-        error = result.error;
-      }
-
-      if (error) {
-        throw error;
+        await reviewsAPI.create(reviewData);
       }
 
       toast({
@@ -123,7 +106,7 @@ export function RateAppointmentDialog({
     } catch (error: any) {
       toast({
         title: "Greška",
-        description: error.message || "Nije moguće sačuvati ocjenu",
+        description: error.response?.data?.message || "Nije moguće sačuvati ocjenu",
         variant: "destructive"
       });
     } finally {

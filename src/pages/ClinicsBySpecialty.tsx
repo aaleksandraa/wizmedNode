@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { clinicsAPI, doctorsAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { ClinicCard } from '@/components/ClinicCard';
@@ -10,7 +10,7 @@ import { Building2, Search } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -23,7 +23,6 @@ interface Clinic {
   doktori?: any[];
 }
 
-// Helper function to convert URL slug back to specialty name
 const slugToName = (slug: string): string => {
   return slug
     .split('-')
@@ -55,48 +54,23 @@ export default function ClinicsBySpecialty() {
 
   const fetchClinics = async () => {
     try {
-      // Fetch clinics that have doctors with this specialty
-      const { data: doctorsData } = await supabase
-        .from('doktori')
-        .select('klinika_id, klinika_naziv, specijalnost')
-        .ilike('specijalnost', `%${specialtyName}%`)
-        .not('klinika_id', 'is', null);
+      const [doctorsResponse, clinicsResponse] = await Promise.all([
+        doctorsAPI.getAll({ specijalnost: specialtyName }),
+        clinicsAPI.getAll()
+      ]);
 
-      if (!doctorsData || doctorsData.length === 0) {
-        setClinics([]);
-        setLoading(false);
-        return;
-      }
+      const doctorsData = doctorsResponse.data || [];
+      const clinicsData = clinicsResponse.data || [];
 
-      // Get unique clinic IDs
-      const clinicIds = [...new Set(doctorsData.map(d => d.klinika_id).filter(Boolean))];
+      const clinicIds = [...new Set(doctorsData.map((d: any) => d.klinika_id).filter(Boolean))];
+      const filteredClinicsData = clinicsData
+        .filter((clinic: any) => clinicIds.includes(clinic.id))
+        .map((clinic: any) => ({
+          ...clinic,
+          doktori: doctorsData.filter((d: any) => d.klinika_id === clinic.id)
+        }));
 
-      // Fetch clinic details
-      const { data: clinicsData, error } = await supabase
-        .from('klinike')
-        .select(`
-          *,
-          doktori (
-            id,
-            ime,
-            prezime,
-            specijalnost
-          )
-        `)
-        .in('id', clinicIds)
-        .eq('aktivan', true);
-
-      if (error) throw error;
-
-      // Filter clinics to only include those with doctors of the specific specialty
-      const filteredClinicsData = (clinicsData || []).map(clinic => ({
-        ...clinic,
-        doktori: clinic.doktori?.filter((d: any) => 
-          d.specijalnost.toLowerCase().includes(specialtyName.toLowerCase())
-        ) || []
-      })).filter(clinic => clinic.doktori.length > 0);
-
-      setClinics(filteredClinicsData as any[]);
+      setClinics(filteredClinicsData);
     } catch (error) {
       console.error('Error fetching clinics:', error);
     } finally {
@@ -124,7 +98,6 @@ export default function ClinicsBySpecialty() {
 
   const uniqueCities = [...new Set(clinics.map(clinic => clinic.grad))];
 
-  // Structured data for SEO
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "ItemList",
@@ -180,7 +153,6 @@ export default function ClinicsBySpecialty() {
             { label: specialtyName }
           ]} />
 
-          {/* Header */}
           <header className="text-center mb-12 mt-8">
             <div className="flex items-center justify-center gap-3 mb-4">
               <Building2 className="h-10 w-10 text-primary" />
@@ -193,7 +165,6 @@ export default function ClinicsBySpecialty() {
             </p>
           </header>
 
-          {/* Filters */}
           <div className="mb-8 flex flex-col md:flex-row gap-4">
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -220,14 +191,12 @@ export default function ClinicsBySpecialty() {
             </Select>
           </div>
 
-          {/* Results */}
           <div className="mb-6">
             <p className="text-muted-foreground">
               Pronađeno {filteredClinics.length} {filteredClinics.length === 1 ? 'klinika' : 'klinika'}
             </p>
           </div>
 
-          {/* Clinics Grid */}
           {filteredClinics.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               {filteredClinics.map(clinic => (

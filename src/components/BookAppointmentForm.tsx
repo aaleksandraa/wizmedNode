@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
+import { doctorsAPI, appointmentsAPI } from '@/services/api';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -10,7 +10,7 @@ import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 interface BookAppointmentFormProps {
-  doctorId: string;
+  doctorId: number;
   doctorName: string;
   onSuccess: () => void;
 }
@@ -37,38 +37,29 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
   }, [doctorId]);
 
   const fetchDoctorData = async () => {
-    const { data } = await supabase
-      .from('doktori')
-      .select('radno_vrijeme, pauze, odmori, slot_trajanje_minuti, prihvata_ostalo')
-      .eq('id', doctorId)
-      .single();
-    
-    if (data) {
-      setDoctorData(data);
+    try {
+      const response = await doctorsAPI.get(doctorId);
+      setDoctorData(response.data);
+    } catch (error) {
+      console.error('Error fetching doctor data:', error);
     }
   };
 
   const fetchServices = async () => {
-    const { data } = await supabase
-      .from('usluge')
-      .select('*')
-      .eq('doktor_id', doctorId)
-      .eq('aktivan', true);
-    
-    if (data) {
-      setServices(data);
+    try {
+      const response = await doctorsAPI.getServices(doctorId);
+      setServices(response.data || []);
+    } catch (error) {
+      console.error('Error fetching services:', error);
     }
   };
 
   const fetchBookedSlots = async () => {
-    const { data } = await supabase
-      .from('termini')
-      .select('datum_vrijeme, trajanje_minuti')
-      .eq('doktor_id', doctorId)
-      .in('status', ['zakazan', 'potvrden']);
-    
-    if (data) {
-      setBookedSlots(data);
+    try {
+      const response = await doctorsAPI.getBookedSlots(doctorId);
+      setBookedSlots(response.data || []);
+    } catch (error) {
+      console.error('Error fetching booked slots:', error);
     }
   };
 
@@ -77,7 +68,7 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
     if (!user || !selectedDate || !selectedTime) return;
 
     const razlog = selectedService === 'ostalo' ? otherService : 
-                   services.find(s => s.id === selectedService)?.naziv || '';
+                   services.find((s: any) => s.id.toString() === selectedService)?.naziv || '';
     
     if (!razlog) {
       toast({
@@ -94,24 +85,19 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
       const datumVrijeme = new Date(selectedDate);
       datumVrijeme.setHours(parseInt(hours), parseInt(minutes), 0, 0);
 
-      const selectedServiceData = services.find(s => s.id === selectedService);
+      const selectedServiceData = services.find((s: any) => s.id.toString() === selectedService);
       const trajanje = selectedServiceData?.trajanje_minuti || doctorData?.slot_trajanje_minuti || 30;
       const cijena = selectedServiceData?.cijena || null;
       
-      const { error } = await supabase
-        .from('termini')
-        .insert({
-          user_id: user.id,
-          doktor_id: doctorId,
-          datum_vrijeme: datumVrijeme.toISOString(),
-          razlog: razlog,
-          napomene: formData.napomene,
-          trajanje_minuti: trajanje,
-          cijena: cijena,
-          usluga_id: selectedService === 'ostalo' ? null : selectedService
-        });
-
-      if (error) throw error;
+      await appointmentsAPI.create({
+        doktor_id: doctorId,
+        datum_vrijeme: datumVrijeme.toISOString(),
+        razlog: razlog,
+        napomene: formData.napomene,
+        trajanje_minuti: trajanje,
+        cijena: cijena,
+        usluga_id: selectedService === 'ostalo' ? null : parseInt(selectedService)
+      });
 
       toast({
         title: "Termin uspješno zakazan",
@@ -122,11 +108,11 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
       setSelectedTime('');
 
       onSuccess();
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error booking appointment:', error);
       toast({
         title: "Greška",
-        description: "Došlo je do greške pri zakazivanju termina. Pokušajte ponovo.",
+        description: error.response?.data?.message || "Došlo je do greške pri zakazivanju termina. Pokušajte ponovo.",
         variant: "destructive"
       });
     } finally {
@@ -147,8 +133,8 @@ export function BookAppointmentForm({ doctorId, doctorName, onSuccess }: BookApp
             <SelectValue placeholder="Izaberite uslugu" />
           </SelectTrigger>
           <SelectContent>
-            {services.map((service) => (
-              <SelectItem key={service.id} value={service.id}>
+            {services.map((service: any) => (
+              <SelectItem key={service.id} value={service.id.toString()}>
                 {service.naziv} - {service.cijena ? `${service.cijena} KM` : 'Cijena po dogovoru'} ({service.trajanje_minuti} min)
               </SelectItem>
             ))}

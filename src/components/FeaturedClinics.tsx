@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { clinicsAPI } from '@/services/api';
 import { ClinicCard } from './ClinicCard';
 import { Button } from './ui/button';
 import { useNavigate } from 'react-router-dom';
 import { Building2 } from 'lucide-react';
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -30,18 +30,8 @@ export function FeaturedClinics() {
 
   const fetchClinics = async () => {
     try {
-      const { data, error } = await supabase
-        .from('klinike')
-        .select(`
-          *,
-          doktori:doktori(id, ime, prezime, specijalnost)
-        `)
-        .eq('aktivan', true)
-        .limit(6);
-
-      if (error) throw error;
-
-      const clinicsData: Clinic[] = data?.map(clinic => ({
+      const response = await clinicsAPI.getAll({ limit: 6 });
+      const clinicsData: Clinic[] = response.data?.map((clinic: any) => ({
         ...clinic,
         slike: Array.isArray(clinic.slike) ? clinic.slike.filter((s): s is string => typeof s === 'string') : []
       })) || [];

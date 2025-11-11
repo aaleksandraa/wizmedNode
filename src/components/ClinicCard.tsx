@@ -8,7 +8,7 @@ import { MapPin, Phone, Mail, Globe, Clock, Users, Building2 } from 'lucide-reac
 import { BookAppointmentForm } from './BookAppointmentForm';
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -124,11 +124,11 @@ export function ClinicCard({ clinic }: ClinicCardProps) {
 
         {/* Action Buttons */}
         <div className="flex gap-2">
-          <Button variant="outline" className="flex-1" onClick={() => navigate(`/klinika/${clinic.id}`)}>
+          <Button variant="outline" className="flex-1" onClick={() => navigate(`/klinika/${clinic.slug || clinic.id}`)}>
             Više informacija
           </Button>
 
-          <Button variant="medical" className="flex-1" onClick={() => navigate(`/klinika/${clinic.id}`)}>
+          <Button variant="medical" className="flex-1" onClick={() => navigate(`/klinika/${clinic.slug || clinic.id}`)}>
             Rezerviši termin
           </Button>
         </div>

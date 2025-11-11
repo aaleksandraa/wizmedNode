@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { clinicsAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { ClinicCard } from '@/components/ClinicCard';
 import { Input } from '@/components/ui/input';
@@ -7,7 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Building2, Search } from 'lucide-react';
 
 interface Clinic {
-  id: string;
+  id: number;
   naziv: string;
   opis?: string;
   adresa: string;
@@ -37,23 +37,8 @@ export default function Clinics() {
 
   const fetchClinics = async () => {
     try {
-      const { data: clinicsData, error } = await supabase
-        .from('klinike')
-        .select(`
-          *,
-          doktori (
-            id,
-            ime,
-            prezime,
-            specijalnost,
-            email
-          )
-        `)
-        .eq('aktivan', true);
-
-      if (error) throw error;
-
-      setClinics(clinicsData as any[] || []);
+      const response = await clinicsAPI.getAll();
+      setClinics(response.data || []);
     } catch (error) {
       console.error('Error fetching clinics:', error);
     } finally {

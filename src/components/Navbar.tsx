@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
-import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback } from '@/components/ui/avatar';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
@@ -13,46 +12,9 @@ export function Navbar() {
 
   useEffect(() => {
     if (user && !userRole) {
-      fetchUserRole();
+      setUserRole(user.role || 'patient');
     }
   }, [user, userRole]);
-
-  const fetchUserRole = async () => {
-    if (!user) return;
-    try {
-      // Try profiles first
-      const { data: prof } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      if (prof?.role) {
-        setUserRole(prof.role);
-        return;
-      }
-
-      // Fallbacks by email (UI convenience only; RLS still enforced server-side)
-      if (user.email) {
-        const [{ data: doc }, { data: clinic }] = await Promise.all([
-          supabase.from('doktori').select('id').eq('email', user.email).maybeSingle(),
-          supabase.from('klinike').select('id').eq('email', user.email).maybeSingle()
-        ]);
-        if (doc) {
-          setUserRole('doctor');
-          return;
-        }
-        if (clinic) {
-          setUserRole('clinic');
-          return;
-        }
-      }
-
-      setUserRole(null);
-    } catch (error) {
-      console.error('Error in fetchUserRole:', error);
-    }
-  };
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const handleSignOut = async () => {

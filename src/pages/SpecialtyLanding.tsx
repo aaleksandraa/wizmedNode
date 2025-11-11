@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
+import { doctorsAPI, specialtiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { DoctorCard } from '@/components/DoctorCard';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -10,7 +10,6 @@ import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/
 import { Stethoscope, Users, Award, Clock } from 'lucide-react';
 import { Helmet } from 'react-helmet-async';
 
-// Helper function to convert URL slug back to specialty name
 const slugToName = (slug: string): string => {
   return slug
     .split('-')
@@ -22,7 +21,7 @@ const slugToName = (slug: string): string => {
 };
 
 interface Doctor {
-  id: string;
+  id: number;
   ime: string;
   prezime: string;
   specijalnost: string;
@@ -33,6 +32,7 @@ interface Doctor {
   broj_ocjena?: number;
   prihvata_online?: boolean;
   opis?: string;
+  slug: string;
 }
 
 const specialtyData: Record<string, {
@@ -142,7 +142,7 @@ const specialtyData: Record<string, {
       },
       {
         question: 'Šta je katarakta i kako se liječi?',
-        answer: 'Katarakta je zamućenje sočiva oka koje uzrokuje zamućen vid. Liječi se hiruškim putem zamjenom zamućenog sočiva umjetnim.'
+        answer: 'Katarakta je zamućenje sočiva oka koje uzrokuje zamućen vid. Liječi se hirurškim putem zamjenom zamućenog sočiva umjetnim.'
       },
       {
         question: 'Da li je laserska korekcija vida bezbjedna?',
@@ -196,28 +196,20 @@ export default function SpecialtyLanding() {
 
   const fetchDoctors = async () => {
     try {
-      // Fetch specialty info from database
-      const { data: specialtyData } = await supabase
-        .from('specijalnosti')
-        .select('*')
-        .ilike('naziv', specialtyName)
-        .single();
+      const [doctorsResponse, specialtyResponse] = await Promise.all([
+        doctorsAPI.getAll({ specijalnost: specialtyName }),
+        specialtiesAPI.getAll().catch(() => ({ data: [] }))
+      ]);
+
+      const specialtyData = (specialtyResponse.data || []).find((s: any) =>
+        s.naziv.toLowerCase() === specialtyName.toLowerCase()
+      );
 
       if (specialtyData) {
         setSpecialtyInfo(specialtyData);
       }
 
-      // Fetch doctors for this specialty
-      const { data, error } = await supabase
-        .from('doktori')
-        .select('*')
-        .ilike('specijalnost', `%${specialtyName}%`)
-        .order('ocjena', { ascending: false })
-        .limit(12);
-
-      if (error) throw error;
-
-      const doctorsData: Doctor[] = data?.map(doctor => ({
+      const doctorsData: Doctor[] = (doctorsResponse.data || []).map((doctor: any) => ({
         id: doctor.id,
         ime: doctor.ime,
         prezime: doctor.prezime,
@@ -228,10 +220,11 @@ export default function SpecialtyLanding() {
         ocjena: doctor.ocjena || 0,
         broj_ocjena: doctor.broj_ocjena || 0,
         prihvata_online: doctor.prihvata_online || false,
-        opis: doctor.opis
-      })) || [];
+        opis: doctor.opis,
+        slug: doctor.slug
+      }));
 
-      setDoctors(doctorsData);
+      setDoctors(doctorsData.sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0)).slice(0, 12));
     } catch (error) {
       console.error('Error fetching doctors:', error);
     } finally {
@@ -239,7 +232,6 @@ export default function SpecialtyLanding() {
     }
   };
 
-  // Use hardcoded data if available, otherwise use database data or defaults
   const specialty = hardcodedSpecialty || {
     naziv: specialtyInfo?.naziv || specialtyName,
     opis: specialtyInfo?.opis || `Dijagnostika i liječenje u oblasti ${specialtyName.toLowerCase()}`,
@@ -299,7 +291,6 @@ export default function SpecialtyLanding() {
             { label: specialty.naziv }
           ]} />
 
-          {/* Hero Section */}
           <header className="mb-12">
             <div className="flex items-center gap-4 mb-6">
               <div className="w-16 h-16 bg-primary text-white rounded-full flex items-center justify-center">
@@ -315,7 +306,6 @@ export default function SpecialtyLanding() {
               </div>
             </div>
 
-            {/* Stats */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
               <Card>
                 <CardContent className="pt-6 flex items-center gap-4">
@@ -347,7 +337,6 @@ export default function SpecialtyLanding() {
             </div>
           </header>
 
-          {/* About Specialty */}
           <Card className="mb-12">
             <CardHeader>
               <CardTitle>O specijalnosti</CardTitle>
@@ -369,7 +358,6 @@ export default function SpecialtyLanding() {
             </CardContent>
           </Card>
 
-          {/* FAQs */}
           <Card className="mb-12">
             <CardHeader>
               <CardTitle>Često postavljana pitanja</CardTitle>
@@ -390,7 +378,6 @@ export default function SpecialtyLanding() {
             </CardContent>
           </Card>
 
-          {/* Clinics Link */}
           <section className="mb-12">
             <Card className="p-6 bg-gradient-card">
               <div className="flex items-center justify-between">
@@ -413,7 +400,6 @@ export default function SpecialtyLanding() {
             </Card>
           </section>
 
-          {/* Doctors List */}
           <section>
             <h2 className="text-3xl font-bold mb-6 text-foreground">
               Naši {specialty.naziv} specijalisti
@@ -444,7 +430,7 @@ export default function SpecialtyLanding() {
                   <DoctorCard
                     key={doctor.id}
                     doctor={{
-                      id: doctor.id,
+                      id: doctor.id.toString(),
                       name: `${doctor.ime} ${doctor.prezime}`,
                       specialty: doctor.specijalnost,
                       location: doctor.grad,
