@@ -63,6 +63,11 @@ class Doktor extends Model
         return $this->belongsTo(Specijalnost::class, 'specijalnost_id');
     }
 
+    public function specijalnosti()
+    {
+        return $this->belongsToMany(Specijalnost::class, 'doktor_specijalnost');
+    }
+
     public function klinika()
     {
         return $this->belongsTo(Klinika::class);

@@ -52,6 +52,11 @@ class Klinika extends Model
         return $this->hasMany(Doktor::class, 'klinika_id');
     }
 
+    public function specijalnosti()
+    {
+        return $this->belongsToMany(Specijalnost::class, 'klinika_specijalnost');
+    }
+
     // Scopes
     public function scopeActive($query)
     {
