@@ -921,14 +921,23 @@ export default function AdminPanel() {
                     onChange={(e) => setDoctorForm({ ...doctorForm, telefon: e.target.value })}
                     required
                   />
+                  <Select 
+                    value={doctorForm.grad} 
+                    onValueChange={(value) => setDoctorForm({ ...doctorForm, grad: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Odaberite grad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cities.map(city => (
+                        <SelectItem key={city.id} value={city.naziv}>
+                          {city.naziv}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
-                    placeholder="Grad"
-                    value={doctorForm.grad}
-                    onChange={(e) => setDoctorForm({ ...doctorForm, grad: e.target.value })}
-                    required
-                  />
-                  <Input
-                    placeholder="Lokacija"
+                    placeholder="Lokacija (adresa)"
                     value={doctorForm.lokacija}
                     onChange={(e) => setDoctorForm({ ...doctorForm, lokacija: e.target.value })}
                     required
@@ -1106,12 +1115,21 @@ export default function AdminPanel() {
                     onChange={(e) => setClinicForm({ ...clinicForm, naziv: e.target.value })}
                     required
                   />
-                  <Input
-                    placeholder="Grad"
-                    value={clinicForm.grad}
-                    onChange={(e) => setClinicForm({ ...clinicForm, grad: e.target.value })}
-                    required
-                  />
+                  <Select 
+                    value={clinicForm.grad} 
+                    onValueChange={(value) => setClinicForm({ ...clinicForm, grad: value })}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Odaberite grad" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {cities.map(city => (
+                        <SelectItem key={city.id} value={city.naziv}>
+                          {city.naziv}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                   <Input
                     placeholder="Adresa"
                     value={clinicForm.adresa}
