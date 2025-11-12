@@ -227,7 +227,6 @@ export default function DoctorDashboard() {
 
       // Laravel already includes user data in the response
       const formattedAppointments = data.map((apt: any) => {
-        // Handle guest appointments (no user_id) or use guest_* fields
         const isGuest = !apt.user_id || apt.guest_ime;
         
         return {
@@ -241,8 +240,40 @@ export default function DoctorDashboard() {
           }
         };
       });
-      
-      setAppointments(formattedAppointments);
+
+      const now = new Date();
+      const appointmentsToComplete = formattedAppointments.filter((apt: any) => {
+        const aptDate = new Date(apt.datum_vrijeme);
+        return isPast(aptDate) && apt.status === 'zakazan';
+      });
+
+      if (appointmentsToComplete.length > 0) {
+        for (const apt of appointmentsToComplete) {
+          try {
+            await appointmentsAPI.updateStatus(apt.id, 'zavrshen');
+          } catch (error) {
+            console.error('Error auto-completing appointment:', error);
+          }
+        }
+        const updatedResponse = await appointmentsAPI.getDoctorAppointments();
+        const updatedData = updatedResponse.data || [];
+        const updatedFormatted = updatedData.map((apt: any) => {
+          const isGuest = !apt.user_id || apt.guest_ime;
+          return {
+            ...apt,
+            user: isGuest ? {
+              ime: apt.guest_ime || '',
+              prezime: apt.guest_prezime || ''
+            } : {
+              ime: apt.user?.ime || '',
+              prezime: apt.user?.prezime || ''
+            }
+          };
+        });
+        setAppointments(updatedFormatted);
+      } else {
+        setAppointments(formattedAppointments);
+      }
     } catch (error) {
       console.error('Error fetching appointments:', error);
     }
@@ -1192,14 +1223,14 @@ export default function DoctorDashboard() {
                                 )}
                               </div>
                               <div className="flex gap-2">
-                                {appointment.status !== 'potvrdjen' && appointment.status !== 'zavrshen' && (
-                                  <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}>
-                                    Potvrdi
-                                  </Button>
-                                )}
-                                {appointment.status !== 'zavrshen' && (
+                                {appointment.status !== 'zavrshen' && appointment.status !== 'otkazan' && (
                                   <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
                                     Završi
+                                  </Button>
+                                )}
+                                {appointment.status !== 'otkazan' && (
+                                  <Button size="sm" variant="destructive" onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}>
+                                    Otkaži
                                   </Button>
                                 )}
                               </div>
@@ -1293,11 +1324,6 @@ export default function DoctorDashboard() {
                               )}
                             </div>
                             <div className="flex gap-2">
-                              {appointment.status !== 'potvrdjen' && (
-                                <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}>
-                                  Potvrdi
-                                </Button>
-                              )}
                               <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
                                 Završi
                               </Button>
