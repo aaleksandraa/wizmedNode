@@ -167,14 +167,26 @@ export default function AdminPanel() {
         citiesAPI.getAll()
       ]);
 
-      if (doctorsRes.data) setDoctors(doctorsRes.data);
-      if (clinicsRes.data) setClinics(clinicsRes.data as any[]);
+      // Handle paginated responses from Laravel
+      if (doctorsRes.data) {
+        const doctorsList = doctorsRes.data.data || doctorsRes.data;
+        setDoctors(Array.isArray(doctorsList) ? doctorsList : []);
+      }
+      
+      if (clinicsRes.data) {
+        const clinicsList = clinicsRes.data.data || clinicsRes.data;
+        setClinics(Array.isArray(clinicsList) ? clinicsList : []);
+      }
+      
       if (specialtiesRes.data) {
-        const organized = organizeSpecialties(specialtiesRes.data);
+        const specialtiesList = specialtiesRes.data.data || specialtiesRes.data;
+        const organized = organizeSpecialties(Array.isArray(specialtiesList) ? specialtiesList : []);
         setSpecialties(organized);
       }
+      
       if (citiesRes.data) {
-        const formattedCities = citiesRes.data.map(city => ({
+        const citiesList = citiesRes.data.data || citiesRes.data;
+        const formattedCities = (Array.isArray(citiesList) ? citiesList : []).map((city: any) => ({
           ...city,
           kljucne_tacke: Array.isArray(city.kljucne_tacke) 
             ? city.kljucne_tacke.filter((item): item is string => typeof item === 'string')
@@ -184,6 +196,11 @@ export default function AdminPanel() {
       }
     } catch (error) {
       console.error('Error fetching data:', error);
+      toast({
+        title: "Greška",
+        description: "Nije moguće učitati podatke. Provjerite da li je backend pokrenut.",
+        variant: "destructive"
+      });
     } finally {
       setLoading(false);
     }
