@@ -12,8 +12,8 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save, Upload } from 'lucide-react';
-import { format } from 'date-fns';
+import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save, Upload, CalendarClock, XCircle } from 'lucide-react';
+import { format, isPast } from 'date-fns';
 import { AddAppointmentForm } from '@/components/AddAppointmentForm';
 import { Navbar } from '@/components/Navbar';
 import { MultiSelectSpecialties } from '@/components/MultiSelectSpecialties';
@@ -235,6 +235,18 @@ export default function DoctorDashboard() {
       console.error('Error fetching appointments:', error);
     }
   };
+
+  const upcomingAppointments = appointments.filter(apt => 
+    !isPast(new Date(apt.datum_vrijeme)) && apt.status !== 'otkazan'
+  );
+  
+  const pastAppointments = appointments.filter(apt => 
+    isPast(new Date(apt.datum_vrijeme)) && apt.status !== 'otkazan'
+  );
+  
+  const cancelledAppointments = appointments.filter(apt => 
+    apt.status === 'otkazan'
+  );
 
   const updateProfile = async () => {
     if (!profile || !user?.email) return;
@@ -1010,13 +1022,13 @@ export default function DoctorDashboard() {
 
           <TabsContent value="appointments">
             <div className="space-y-6">
-              <div className="flex justify-between items-center">
+              <div className="flex justify-between items-center mb-4">
                 <h2 className="text-2xl font-bold">Vaši termini</h2>
                 <Dialog open={showAddAppointment} onOpenChange={setShowAddAppointment}>
                   <DialogTrigger asChild>
                     <Button>
                       <Plus className="w-4 h-4 mr-2" />
-                      Dodaj termin
+                      Ručno zakaži termin
                     </Button>
                   </DialogTrigger>
                   <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -1044,88 +1056,141 @@ export default function DoctorDashboard() {
                   </DialogContent>
                 </Dialog>
               </div>
-              
-              <div className="space-y-4">
-                {appointments.map((appointment) => (
-                  <Card key={appointment.id}>
-                    <CardContent className="p-6">
-                      <div className="flex justify-between items-start">
-                        <div className="space-y-2">
-                          <div className="flex items-center gap-4">
-                            <h3 className="font-semibold">
-                              {appointment.user.ime || 'Gost'} {appointment.user.prezime || ''}
-                            </h3>
-                            {!appointment.user_id && (
-                              <Badge variant="outline">Gost termin</Badge>
-                            )}
-                            <Badge variant={
-                              appointment.status === 'zakazan' ? 'default' :
-                              appointment.status === 'potvrdjen' ? 'default' :
-                              appointment.status === 'otkazan' ? 'destructive' :
-                              'secondary'
-                            }>
-                              {appointment.status}
-                            </Badge>
-                          </div>
-                          <div className="text-sm text-muted-foreground">
-                            <Calendar className="w-4 h-4 inline mr-1" />
-                            {format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy HH:mm')}
-                          </div>
-                          <p className="text-sm">
-                            <strong>Razlog:</strong> {appointment.razlog}
-                          </p>
-                          {appointment.napomene && (
-                            <p className="text-sm whitespace-pre-line">
-                              <strong>Napomene:</strong> {appointment.napomene}
-                            </p>
-                          )}
-                        </div>
-                        
-                        <div className="flex gap-2">
-                          {appointment.status !== 'otkazan' && appointment.status !== 'zavrshen' && (
-                            <>
+
+              <Tabs defaultValue="upcoming" className="space-y-4">
+                <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+                  <TabsTrigger value="upcoming" className="flex items-center gap-2">
+                    <CalendarClock className="h-4 w-4" />
+                    Predstoje ({upcomingAppointments.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="past" className="flex items-center gap-2">
+                    <Clock className="h-4 w-4" />
+                    Prošli ({pastAppointments.length})
+                  </TabsTrigger>
+                  <TabsTrigger value="cancelled" className="flex items-center gap-2">
+                    <XCircle className="h-4 w-4" />
+                    Otkazani ({cancelledAppointments.length})
+                  </TabsTrigger>
+                </TabsList>
+
+                <TabsContent value="upcoming" className="space-y-4">
+                  {upcomingAppointments.length === 0 ? (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <CalendarClock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground">Nemate predstojeće termine</p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    upcomingAppointments.map((appointment) => (
+                      <Card key={appointment.id}>
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-4">
+                                <h3 className="font-semibold">
+                                  {appointment.user.ime || 'Gost'} {appointment.user.prezime || ''}
+                                </h3>
+                                {!appointment.user_id && (
+                                  <Badge variant="outline">Gost</Badge>
+                                )}
+                                <Badge variant={appointment.status === 'potvrdjen' ? 'default' : 'secondary'}>
+                                  {appointment.status}
+                                </Badge>
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                <Calendar className="w-4 h-4 inline mr-1" />
+                                {format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy HH:mm')}
+                              </div>
+                              <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                              {appointment.napomene && (
+                                <p className="text-sm whitespace-pre-line"><strong>Napomene:</strong> {appointment.napomene}</p>
+                              )}
+                            </div>
+                            <div className="flex gap-2">
                               {appointment.status !== 'potvrdjen' && (
-                                <Button
-                                  size="sm"
-                                  variant="outline"
-                                  onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}
-                                >
+                                <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}>
                                   Potvrdi
                                 </Button>
                               )}
-                              <Button
-                                size="sm"
-                                variant="destructive"
-                                onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}
-                              >
+                              <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
+                                Završi
+                              </Button>
+                              <Button size="sm" variant="destructive" onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}>
                                 Otkaži
                               </Button>
-                            </>
-                          )}
-                          {appointment.status !== 'zavrshen' && appointment.status !== 'otkazan' && (
-                            <Button
-                              size="sm"
-                              variant="secondary"
-                              onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}
-                            >
-                              Završi
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-                
-                {appointments.length === 0 && (
-                  <Card>
-                    <CardContent className="p-6 text-center">
-                      <Calendar className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                      <p className="text-muted-foreground">Nemate zakazanih termina</p>
-                    </CardContent>
-                  </Card>
-                )}
-              </div>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </TabsContent>
+
+                <TabsContent value="past" className="space-y-4">
+                  {pastAppointments.length === 0 ? (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <Clock className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground">Nemate prošlih termina</p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    pastAppointments.map((appointment) => (
+                      <Card key={appointment.id}>
+                        <CardContent className="p-6">
+                          <div className="flex justify-between items-start">
+                            <div className="space-y-2">
+                              <div className="flex items-center gap-4">
+                                <h3 className="font-semibold">
+                                  {appointment.user.ime || 'Gost'} {appointment.user.prezime || ''}
+                                </h3>
+                                <Badge variant="outline">{appointment.status}</Badge>
+                              </div>
+                              <div className="text-sm text-muted-foreground">
+                                <Calendar className="w-4 h-4 inline mr-1" />
+                                {format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy HH:mm')}
+                              </div>
+                              <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </TabsContent>
+
+                <TabsContent value="cancelled" className="space-y-4">
+                  {cancelledAppointments.length === 0 ? (
+                    <Card>
+                      <CardContent className="p-6 text-center">
+                        <XCircle className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                        <p className="text-muted-foreground">Nemate otkazanih termina</p>
+                      </CardContent>
+                    </Card>
+                  ) : (
+                    cancelledAppointments.map((appointment) => (
+                      <Card key={appointment.id}>
+                        <CardContent className="p-6">
+                          <div className="space-y-2">
+                            <div className="flex items-center gap-4">
+                              <h3 className="font-semibold">
+                                {appointment.user.ime || 'Gost'} {appointment.user.prezime || ''}
+                              </h3>
+                              <Badge variant="destructive">Otkazan</Badge>
+                            </div>
+                            <div className="text-sm text-muted-foreground">
+                              <Calendar className="w-4 h-4 inline mr-1" />
+                              {format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy HH:mm')}
+                            </div>
+                            <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))
+                  )}
+                </TabsContent>
+              </Tabs>
             </div>
           </TabsContent>
 
