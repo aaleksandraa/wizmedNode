@@ -38,6 +38,9 @@ class AdminController extends Controller
             'specijalnost_id' => 'required|exists:specijalnosti,id',
             'grad' => 'required|string',
             'lokacija' => 'required|string',
+            'latitude' => 'nullable|numeric',
+            'longitude' => 'nullable|numeric',
+            'slika_profila' => 'nullable|string',
             'klinika_id' => 'nullable|exists:klinike,id',
             'opis' => 'nullable|string',
             'prihvata_online' => 'boolean',
@@ -67,7 +70,7 @@ class AdminController extends Controller
         $doktor->update($request->only([
             'ime', 'prezime', 'email', 'telefon', 'specijalnost', 'specijalnost_id',
             'grad', 'lokacija', 'postanski_broj', 'mjesto', 'opstina', 'latitude', 'longitude', 
-            'klinika_id', 'opis', 'prihvata_online', 'slot_trajanje_minuti', 'radno_vrijeme'
+            'slika_profila', 'klinika_id', 'opis', 'prihvata_online', 'slot_trajanje_minuti', 'radno_vrijeme'
         ]));
         
         return response()->json(['message' => 'Doctor updated', 'doktor' => $doktor]);

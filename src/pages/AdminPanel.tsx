@@ -228,9 +228,10 @@ export default function AdminPanel() {
     return roots;
   };
 
-  const uploadImage = async (file: File) => {
+  const uploadImage = async (file: File, folder: 'doctors' | 'clinics' | 'cities') => {
     const formData = new FormData();
     formData.append('image', file);
+    formData.append('folder', folder);
 
     const response = await uploadAPI.uploadImage(formData);
     return response.data.url;
@@ -474,7 +475,7 @@ export default function AdminPanel() {
 
     setUploadingImages(true);
     try {
-      const uploadPromises = Array.from(files).map(file => uploadImage(file));
+      const uploadPromises = Array.from(files).map(file => uploadImage(file, 'clinics'));
       const imageUrls = await Promise.all(uploadPromises);
       
       // Get current clinic
@@ -958,6 +959,62 @@ export default function AdminPanel() {
                     </SelectContent>
                   </Select>
                 </div>
+                
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Latitude</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="43.8563"
+                      value={doctorForm.latitude}
+                      onChange={(e) => setDoctorForm({ ...doctorForm, latitude: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Longitude</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="18.4131"
+                      value={doctorForm.longitude}
+                      onChange={(e) => setDoctorForm({ ...doctorForm, longitude: e.target.value })}
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Profilna slika</label>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        try {
+                          const imageUrl = await uploadImage(file, 'doctors');
+                          setDoctorForm({ ...doctorForm, slika_profila: imageUrl });
+                          toast({
+                            title: "Uspjeh",
+                            description: "Slika je uspješno uploadovana"
+                          });
+                        } catch (error) {
+                          toast({
+                            title: "Greška",
+                            description: "Greška pri upload-u slike",
+                            variant: "destructive"
+                          });
+                        }
+                      }
+                    }}
+                  />
+                  {doctorForm.slika_profila && (
+                    <div className="mt-2">
+                      <img src={doctorForm.slika_profila} alt="Preview" className="w-32 h-32 object-cover rounded-lg" />
+                    </div>
+                  )}
+                </div>
+
                 <Textarea
                   placeholder="Opis doktora"
                   value={doctorForm.opis}
@@ -1123,6 +1180,29 @@ export default function AdminPanel() {
                         </div>
                       </div>
                     ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Latitude (Google Maps)</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="43.8563"
+                      value={clinicForm.latitude}
+                      onChange={(e) => setClinicForm({ ...clinicForm, latitude: e.target.value })}
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm font-medium mb-2 block">Longitude (Google Maps)</label>
+                    <Input
+                      type="number"
+                      step="any"
+                      placeholder="18.4131"
+                      value={clinicForm.longitude}
+                      onChange={(e) => setClinicForm({ ...clinicForm, longitude: e.target.value })}
+                    />
                   </div>
                 </div>
 
