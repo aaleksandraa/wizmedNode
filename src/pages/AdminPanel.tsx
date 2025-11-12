@@ -118,6 +118,7 @@ export default function AdminPanel() {
     telefon: '',
     email: '',
     password: '',
+    contact_email: '',
     website: '',
     latitude: '',
     longitude: '',
@@ -388,6 +389,7 @@ export default function AdminPanel() {
         telefon: clinicForm.telefon,
         email: clinicForm.email,
         password: clinicForm.password,
+        contact_email: clinicForm.contact_email,
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
@@ -401,7 +403,7 @@ export default function AdminPanel() {
       });
 
       setClinicForm({
-        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', website: '',
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', contact_email: '', website: '',
         latitude: '', longitude: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -435,6 +437,7 @@ export default function AdminPanel() {
         grad: clinicForm.grad,
         telefon: clinicForm.telefon,
         email: clinicForm.email,
+        contact_email: clinicForm.contact_email,
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
@@ -455,7 +458,7 @@ export default function AdminPanel() {
 
       setEditingClinic(null);
       setClinicForm({
-        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', website: '',
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', contact_email: '', website: '',
         latitude: '', longitude: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -567,6 +570,7 @@ export default function AdminPanel() {
       telefon: clinic.telefon,
       email: clinic.email || '',
       password: '',
+      contact_email: clinic.contact_email || '',
       website: clinic.website || '',
       latitude: clinic.latitude?.toString() || '',
       longitude: clinic.longitude?.toString() || '',
@@ -1157,7 +1161,7 @@ export default function AdminPanel() {
                   />
                   <Input
                     type="email"
-                    placeholder="Email (za prijavu)"
+                    placeholder="Login Email (za prijavljivanje)"
                     value={clinicForm.email}
                     onChange={(e) => setClinicForm({ ...clinicForm, email: e.target.value })}
                     required
@@ -1168,6 +1172,12 @@ export default function AdminPanel() {
                     value={clinicForm.password}
                     onChange={(e) => setClinicForm({ ...clinicForm, password: e.target.value })}
                     required={!editingClinic}
+                  />
+                  <Input
+                    type="email"
+                    placeholder="Kontakt Email (za prikaz korisnicima)"
+                    value={clinicForm.contact_email}
+                    onChange={(e) => setClinicForm({ ...clinicForm, contact_email: e.target.value })}
                   />
                   <Input
                     placeholder="Website"
@@ -1353,7 +1363,7 @@ export default function AdminPanel() {
                       <div>
                         <p className="font-medium">{clinic.naziv}</p>
                         <p className="text-sm text-muted-foreground">{clinic.adresa}, {clinic.grad}</p>
-                        <p className="text-xs text-muted-foreground">{clinic.telefon} • {clinic.email}</p>
+                        <p className="text-xs text-muted-foreground">{clinic.telefon} • {clinic.contact_email || clinic.email || 'Nema email-a'}</p>
                       </div>
                       <div className="flex gap-2">
                         <Dialog>

@@ -26,6 +26,7 @@ class Klinika extends Model
         'longitude',
         'telefon',
         'email',
+        'contact_email',
         'website',
         'slike',
         'radno_vrijeme',

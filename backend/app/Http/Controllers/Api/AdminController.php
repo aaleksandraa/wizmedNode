@@ -94,6 +94,7 @@ class AdminController extends Controller
             'telefon' => 'required|string',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:8',
+            'contact_email' => 'nullable|email',
             'website' => 'nullable|url',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
@@ -133,6 +134,7 @@ class AdminController extends Controller
             'telefon' => 'sometimes|string',
             'email' => 'sometimes|email',
             'password' => 'nullable|string|min:8',
+            'contact_email' => 'nullable|email',
             'website' => 'nullable|url',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
@@ -147,6 +149,7 @@ class AdminController extends Controller
             if ($user) {
                 if ($request->has('email')) {
                     $user->email = $validated['email'];
+                    unset($validated['email']); // Don't update email in klinike table
                 }
                 if ($request->has('password')) {
                     $user->password = bcrypt($validated['password']);
@@ -154,6 +157,9 @@ class AdminController extends Controller
                 }
                 $user->save();
             }
+        } else {
+            // If there's no user_id but email is provided, remove it from validated data
+            unset($validated['password']);
         }
         
         $klinika->update($validated);

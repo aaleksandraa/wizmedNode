@@ -17,6 +17,7 @@ interface Clinic {
   grad: string;
   telefon: string;
   email?: string;
+  contact_email?: string;
   website?: string;
   slike: any;
   radno_vrijeme: any;
@@ -300,12 +301,12 @@ export default function ClinicProfile() {
                   </div>
                 </div>
 
-                {clinic.email && (
+                {clinic.contact_email && (
                   <div className="flex items-center gap-3">
                     <Mail className="h-5 w-5 text-primary" />
                     <div>
                       <p className="font-medium">Email</p>
-                      <p className="text-muted-foreground">{clinic.email}</p>
+                      <p className="text-muted-foreground">{clinic.contact_email}</p>
                     </div>
                   </div>
                 )}
@@ -367,9 +368,9 @@ export default function ClinicProfile() {
                   <Phone className="h-4 w-4 mr-2" />
                   Pozovite sada
                 </Button>
-                {clinic.email && (
+                {clinic.contact_email && (
                   <Button variant="outline" className="w-full" onClick={() => {
-                    window.location.href = `mailto:${clinic.email}`;
+                    window.location.href = `mailto:${clinic.contact_email}`;
                   }}>
                     <Mail className="h-4 w-4 mr-2" />
                     Pošaljite email
