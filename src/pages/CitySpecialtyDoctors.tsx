@@ -24,6 +24,7 @@ interface Doctor {
   radno_vrijeme?: any;
   slug: string;
   slika_profila?: string;
+  slika_url?: string;
 }
 
 const cityNames: Record<string, string> = {
@@ -272,7 +273,7 @@ export default function CitySpecialtyDoctors() {
                       acceptsOnline: doctor.prihvata_online || false,
                       phone: doctor.telefon,
                       nextAvailable: 'Provjerite dostupnost',
-                      image: doctor.slika_profila || ''
+                      image: doctor.slika_profila || doctor.slika_url || ''
                     }}
                   />
                 ))}

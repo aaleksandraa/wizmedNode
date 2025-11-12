@@ -53,6 +53,8 @@ class Doktor extends Model
         'longitude' => 'decimal:8',
     ];
 
+    protected $appends = ['slika_url'];
+
     // Relationships
     public function user()
     {
@@ -128,19 +130,19 @@ class Doktor extends Model
     }
 
     // Accessor for profile image URL
-    public function getSlikaProfilaAttribute($value)
+    public function getSlikaUrlAttribute()
     {
-        if (!$value) {
+        if (!$this->slika_profila) {
             return null;
         }
         
         // If it's already a full URL, return as is
-        if (filter_var($value, FILTER_VALIDATE_URL)) {
-            return $value;
+        if (filter_var($this->slika_profila, FILTER_VALIDATE_URL)) {
+            return $this->slika_profila;
         }
         
         // Otherwise, construct the full URL
-        return url('storage/' . $value);
+        return url('storage/' . $this->slika_profila);
     }
 
     // Boot method for auto slug generation

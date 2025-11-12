@@ -38,6 +38,7 @@ interface Doctor {
   broj_ocjena?: number;
   prihvata_online?: boolean;
   slika_profila?: string;
+  slika_url?: string;
   slug: string;
 }
 
@@ -353,7 +354,7 @@ export default function CityLanding() {
                         acceptsOnline: doctor.prihvata_online || false,
                         phone: doctor.telefon,
                         nextAvailable: 'Provjerite dostupnost',
-                        image: doctor.slika_profila || '',
+                        image: doctor.slika_profila || doctor.slika_url || '',
                         slug: doctor.slug
                       }}
                     />
