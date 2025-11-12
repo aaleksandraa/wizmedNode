@@ -151,16 +151,27 @@ export default function DoctorDashboard() {
 
       if (data) {
         setProfile(data);
+        
         if (data.radno_vrijeme && typeof data.radno_vrijeme === 'object') {
-          setWorkingHours(data.radno_vrijeme as any);
+          const transformed: any = {};
+          Object.entries(data.radno_vrijeme).forEach(([day, schedule]: [string, any]) => {
+            transformed[day] = {
+              radi: !schedule.closed,
+              od: schedule.open || '08:00',
+              do: schedule.close || '16:00'
+            };
+          });
+          setWorkingHours(transformed);
         }
+        
         if (data.pauze && Array.isArray(data.pauze)) {
           setBreaks(data.pauze as Array<{ od: string; do: string }>);
         }
+        
         if (data.odmori && Array.isArray(data.odmori)) {
           setHolidays(data.odmori as Array<{ od: string; do: string; razlog: string }>);
         }
-        // Set selected specialties from profile
+        
         if (data.specijalnosti && Array.isArray(data.specijalnosti)) {
           setSelectedSpecialtyIds(data.specijalnosti.map((s: any) => s.id));
         }
@@ -251,6 +262,15 @@ export default function DoctorDashboard() {
   const updateProfile = async () => {
     if (!profile || !user?.email) return;
 
+    const transformedWorkingHours: any = {};
+    Object.entries(workingHours).forEach(([day, schedule]) => {
+      transformedWorkingHours[day] = {
+        closed: !schedule.radi,
+        open: schedule.od,
+        close: schedule.do
+      };
+    });
+
     const updateData = {
       ime: profile.ime,
       prezime: profile.prezime,
@@ -263,7 +283,7 @@ export default function DoctorDashboard() {
       specialty_ids: selectedSpecialtyIds,
       prihvata_online: profile.prihvata_online,
       slot_trajanje_minuti: profile.slot_trajanje_minuti,
-      radno_vrijeme: workingHours,
+      radno_vrijeme: transformedWorkingHours,
       pauze: breaks,
       odmori: holidays
     };
