@@ -58,6 +58,11 @@ class Klinika extends Model
         return $this->belongsToMany(Specijalnost::class, 'klinika_specijalnost');
     }
 
+    public function recenzije()
+    {
+        return $this->morphMany(Recenzija::class, 'recenziran');
+    }
+
     // Scopes
     public function scopeActive($query)
     {

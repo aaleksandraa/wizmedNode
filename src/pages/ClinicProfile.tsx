@@ -2,12 +2,15 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { clinicsAPI, doctorsAPI } from '@/services/api';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/components/ui/use-toast';
-import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star } from 'lucide-react';
+import { ArrowLeft, Phone, Mail, Globe, MapPin, Clock, Star, MessageSquare } from 'lucide-react';
 import { MapView } from '@/components/MapView';
 import { Helmet } from 'react-helmet-async';
+import { reviewsAPI as newReviewsAPI, Recenzija } from '@/services/reviewsAPI';
+import { ReviewCard } from '@/components/ReviewCard';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface Clinic {
   id: number;
@@ -43,8 +46,10 @@ export default function ClinicProfile() {
   const { slug } = useParams();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const { user } = useAuth();
   const [clinic, setClinic] = useState<Clinic | null>(null);
   const [doctors, setDoctors] = useState<Doctor[]>([]);
+  const [recenzije, setRecenzije] = useState<Recenzija[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedImage, setSelectedImage] = useState(0);
 
@@ -69,12 +74,13 @@ export default function ClinicProfile() {
         slike: Array.isArray(clinicData.slike) ? clinicData.slike : []
       });
 
-      // Fetch doctors for this clinic
       const doctorsResponse = await doctorsAPI.getAll({ klinika_id: clinicData.id });
       const doctorsList = Array.isArray(doctorsResponse.data) 
         ? doctorsResponse.data 
         : (doctorsResponse.data?.data || []);
       setDoctors(doctorsList);
+
+      fetchRecenzije(clinicData.id);
     } catch (error) {
       console.error('Error fetching clinic data:', error);
       toast({
@@ -85,6 +91,15 @@ export default function ClinicProfile() {
       navigate('/klinike');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const fetchRecenzije = async (klinikaId: number) => {
+    try {
+      const response = await newReviewsAPI.getByKlinika(klinikaId);
+      setRecenzije(response.data || []);
+    } catch (error) {
+      console.error('Error fetching recenzije:', error);
     }
   };
 
@@ -414,6 +429,36 @@ export default function ClinicProfile() {
                </div>
              </Card>
            </div>
+         </div>
+
+         {/* Recenzije sekcija */}
+         <div className="container mx-auto px-4 py-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" />
+                Recenzije ({recenzije.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {recenzije.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  Još nema recenzija. Budite prvi koji će ocijeniti!
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {recenzije.map((recenzija) => (
+                    <ReviewCard
+                      key={recenzija.id}
+                      recenzija={recenzija}
+                      onUpdate={() => clinic && fetchRecenzije(clinic.id)}
+                      canRespond={user?.tip === 'klinika' && user.email === clinic?.email}
+                    />
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
          </div>
        </div>
       </div>

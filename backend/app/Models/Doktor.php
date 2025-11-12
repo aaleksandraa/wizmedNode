@@ -91,6 +91,11 @@ class Doktor extends Model
         return $this->hasMany(Ocjena::class, 'doktor_id');
     }
 
+    public function recenzije()
+    {
+        return $this->morphMany(Recenzija::class, 'recenziran');
+    }
+
     // Scopes
     public function scopeByCity($query, $grad)
     {

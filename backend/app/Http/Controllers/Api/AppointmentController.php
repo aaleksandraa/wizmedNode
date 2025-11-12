@@ -341,10 +341,15 @@ class AppointmentController extends Controller
         $appointment = Termin::where('doktor_id', $doktor->id)->findOrFail($id);
 
         $validated = $request->validate([
-            'status' => 'required|in:zakazan,potvrden,otkazan,zavrshen',
+            'status' => 'required|in:zakazan,potvrdjen,otkazan,završen',
         ]);
 
+        $oldStatus = $appointment->status;
         $appointment->update(['status' => $validated['status']]);
+
+        if ($oldStatus !== 'završen' && $validated['status'] === 'završen') {
+            \App\Jobs\SendReviewReminderEmail::dispatch($appointment)->delay(now()->addMinutes(5));
+        }
 
         return response()->json([
             'message' => 'Status termina ažuriran',

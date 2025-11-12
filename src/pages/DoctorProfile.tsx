@@ -17,6 +17,8 @@ import { GuestBookingDialog } from '@/components/GuestBookingDialog';
 import { MapView } from '@/components/MapView';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { Helmet } from 'react-helmet-async';
+import { reviewsAPI as newReviewsAPI, Recenzija } from '@/services/reviewsAPI';
+import { ReviewCard } from '@/components/ReviewCard';
 
 interface Doctor {
   id: number;
@@ -38,16 +40,6 @@ interface Doctor {
   radno_vrijeme?: any;
 }
 
-interface Review {
-  id: number;
-  ocjena: number;
-  komentar?: string;
-  created_at: string;
-  user: {
-    ime?: string;
-    prezime?: string;
-  };
-}
 
 export default function DoctorProfile() {
   const { slug } = useParams<{ slug: string }>();
@@ -55,17 +47,12 @@ export default function DoctorProfile() {
   const { toast } = useToast();
   const navigate = useNavigate();
   const [doctor, setDoctor] = useState<Doctor | null>(null);
-  const [reviews, setReviews] = useState<Review[]>([]);
+  const [recenzije, setRecenzije] = useState<Recenzija[]>([]);
   const [loading, setLoading] = useState(true);
   const [showBooking, setShowBooking] = useState(false);
   const [showGuestBooking, setShowGuestBooking] = useState(false);
-  const [showReviewForm, setShowReviewForm] = useState(false);
   const [services, setServices] = useState<any[]>([]);
   const [bookedSlots, setBookedSlots] = useState<any[]>([]);
-  const [newReview, setNewReview] = useState({
-    ocjena: 5,
-    komentar: ''
-  });
 
   useEffect(() => {
     if (slug) {
@@ -75,7 +62,7 @@ export default function DoctorProfile() {
 
   useEffect(() => {
     if (doctor) {
-      fetchReviews();
+      fetchRecenzije();
       fetchServices();
       fetchBookedSlots();
     }
@@ -115,53 +102,14 @@ export default function DoctorProfile() {
     }
   };
 
-  const fetchReviews = async () => {
+  const fetchRecenzije = async () => {
     if (!doctor?.id) return;
 
     try {
-      const response = await reviewsAPI.getDoctorReviews(doctor.id);
-      const data = response.data || [];
-      
-      setReviews(data.map((review: any) => ({
-        id: review.id,
-        ocjena: review.ocjena,
-        komentar: review.komentar,
-        created_at: review.created_at,
-        user: {
-          ime: review.user?.ime || 'Anoniman',
-          prezime: review.user?.prezime || 'korisnik'
-        }
-      })));
+      const response = await newReviewsAPI.getByDoktor(doctor.id);
+      setRecenzije(response.data || []);
     } catch (error) {
-      console.error('Error fetching reviews:', error);
-    }
-  };
-
-  const handleSubmitReview = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!user || !doctor) return;
-
-    try {
-      await reviewsAPI.create({
-        doktor_id: doctor.id,
-        ocjena: newReview.ocjena,
-        komentar: newReview.komentar || null
-      });
-
-      toast({
-        title: "Uspjeh",
-        description: "Recenzija je uspješno poslana"
-      });
-      setShowReviewForm(false);
-      setNewReview({ ocjena: 5, komentar: '' });
-      fetchReviews();
-      fetchDoctor();
-    } catch (error: any) {
-      toast({
-        title: "Greška",
-        description: error.response?.data?.message || "Nije moguće poslati recenziju",
-        variant: "destructive"
-      });
+      console.error('Error fetching recenzije:', error);
     }
   };
 
@@ -644,6 +592,36 @@ export default function DoctorProfile() {
                </CardContent>
              </Card>
            </div>
+         </div>
+
+         {/* Recenzije sekcija */}
+         <div className="container mx-auto px-4 py-8">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <MessageSquare className="w-5 h-5" />
+                Recenzije ({recenzije.length})
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {recenzije.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">
+                  Još nema recenzija. Budite prvi koji će ocijeniti!
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {recenzije.map((recenzija) => (
+                    <ReviewCard
+                      key={recenzija.id}
+                      recenzija={recenzija}
+                      onUpdate={fetchRecenzije}
+                      canRespond={user?.tip === 'doktor' && user.email === doctor.email}
+                    />
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
          </div>
        </div>
       </div>

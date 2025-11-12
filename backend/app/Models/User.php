@@ -71,6 +71,11 @@ class User extends Authenticatable
         return $this->hasMany(Termin::class);
     }
 
+    public function recenzije()
+    {
+        return $this->hasMany(Recenzija::class);
+    }
+
     public function ocjene()
     {
         return $this->hasMany(Ocjena::class);

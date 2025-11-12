@@ -11,7 +11,8 @@ use App\Http\Controllers\Api\{
     CityController,
     SpecialtyController,
     ServiceController,
-    UploadController
+    UploadController,
+    RecenzijaController
 };
 
 /*
@@ -46,6 +47,8 @@ Route::get('/specialties/{slug}', [SpecialtyController::class, 'show']);
 
 // Public reviews
 Route::get('/reviews/doctor/{doktorId}', [ReviewController::class, 'getDoctorReviews']);
+Route::get('/recenzije/doktor/{doktorId}', [RecenzijaController::class, 'getByDoktor']);
+Route::get('/recenzije/klinika/{klinikaId}', [RecenzijaController::class, 'getByKlinika']);
 
 // Protected routes
 Route::middleware('auth:sanctum')->group(function () {
@@ -89,6 +92,13 @@ Route::middleware('auth:sanctum')->group(function () {
     // Reviews
     Route::post('/reviews', [ReviewController::class, 'store']);
     Route::put('/reviews/{id}', [ReviewController::class, 'update']);
+    
+    // Recenzije
+    Route::post('/recenzije', [RecenzijaController::class, 'store']);
+    Route::put('/recenzije/{id}', [RecenzijaController::class, 'update']);
+    Route::delete('/recenzije/{id}', [RecenzijaController::class, 'destroy']);
+    Route::post('/recenzije/{id}/odgovor', [RecenzijaController::class, 'addResponse']);
+    Route::get('/recenzije/termin/{terminId}/can-review', [RecenzijaController::class, 'canReview']);
     
     // Upload
     Route::post('/upload/image', [UploadController::class, 'uploadImage']);
