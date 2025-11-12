@@ -127,6 +127,22 @@ class Doktor extends Model
         return "Dr. {$this->ime} {$this->prezime}";
     }
 
+    // Accessor for profile image URL
+    public function getSlikaProfilaAttribute($value)
+    {
+        if (!$value) {
+            return null;
+        }
+        
+        // If it's already a full URL, return as is
+        if (filter_var($value, FILTER_VALIDATE_URL)) {
+            return $value;
+        }
+        
+        // Otherwise, construct the full URL
+        return url('storage/' . $value);
+    }
+
     // Boot method for auto slug generation
     protected static function boot()
     {

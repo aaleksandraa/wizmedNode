@@ -69,6 +69,29 @@ class Klinika extends Model
         return $query->where('grad', $grad);
     }
 
+    // Accessor for clinic images URLs
+    public function getSlikeAttribute($value)
+    {
+        if (!$value) {
+            return [];
+        }
+        
+        $images = is_string($value) ? json_decode($value, true) : $value;
+        
+        if (!is_array($images)) {
+            return [];
+        }
+        
+        return array_map(function($image) {
+            // If it's already a full URL, return as is
+            if (filter_var($image, FILTER_VALIDATE_URL)) {
+                return $image;
+            }
+            // Otherwise, construct the full URL
+            return url('storage/' . $image);
+        }, $images);
+    }
+
     // Boot method for auto slug generation
     protected static function boot()
     {
