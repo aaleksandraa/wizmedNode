@@ -31,10 +31,16 @@ export function FeaturedClinics() {
   const fetchClinics = async () => {
     try {
       const response = await clinicsAPI.getAll({ limit: 6 });
-      const clinicsData: Clinic[] = response.data?.map((clinic: any) => ({
+      
+      // Handle paginated response
+      const clinicsList = Array.isArray(response.data) 
+        ? response.data 
+        : (response.data?.data || []);
+
+      const clinicsData: Clinic[] = clinicsList.map((clinic: any) => ({
         ...clinic,
         slike: Array.isArray(clinic.slike) ? clinic.slike.filter((s): s is string => typeof s === 'string') : []
-      })) || [];
+      }));
       
       setClinics(clinicsData);
     } catch (error) {

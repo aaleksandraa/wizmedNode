@@ -95,7 +95,12 @@ export default function CityLanding() {
         clinicsAPI.getAll({ grad: formattedCity.naziv })
       ]);
 
-      const formattedDoctors: Doctor[] = (doctorsResponse.data || [])
+      // Handle paginated response
+      const doctorsList = Array.isArray(doctorsResponse.data) 
+        ? doctorsResponse.data 
+        : (doctorsResponse.data?.data || []);
+
+      const formattedDoctors: Doctor[] = doctorsList
         .map((doctor: any) => ({
           id: doctor.id,
           ime: doctor.ime,
@@ -117,7 +122,12 @@ export default function CityLanding() {
       const uniqueSpecialties = [...new Set(formattedDoctors.map(d => d.specijalnost))];
       setSpecialties(uniqueSpecialties);
 
-      const formattedClinics: Clinic[] = (clinicsResponse.data || []).map((clinic: any) => ({
+      // Handle paginated clinics response
+      const clinicsList = Array.isArray(clinicsResponse.data) 
+        ? clinicsResponse.data 
+        : (clinicsResponse.data?.data || []);
+
+      const formattedClinics: Clinic[] = clinicsList.map((clinic: any) => ({
         ...clinic,
         slike: Array.isArray(clinic.slike) ? clinic.slike.filter((s): s is string => typeof s === 'string') : []
       }));

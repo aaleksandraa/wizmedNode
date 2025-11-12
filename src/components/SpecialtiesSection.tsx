@@ -60,10 +60,14 @@ export function SpecialtiesSection() {
       ]);
 
       const specialtiesData = specialtiesResponse.data?.filter((s: any) => !s.parent_id).slice(0, 8) || [];
-      const doctorsData = doctorsResponse.data || [];
+      
+      // Handle paginated doctors response
+      const doctorsList = Array.isArray(doctorsResponse.data) 
+        ? doctorsResponse.data 
+        : (doctorsResponse.data?.data || []);
 
       const doctorCounts: { [key: string]: number } = {};
-      doctorsData.forEach((doc: any) => {
+      doctorsList.forEach((doc: any) => {
         doctorCounts[doc.specijalnost] = (doctorCounts[doc.specijalnost] || 0) + 1;
       });
 
