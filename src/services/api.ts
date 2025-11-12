@@ -56,7 +56,7 @@ export const authAPI = {
 // Doctors API
 export const doctorsAPI = {
   getAll: (params?: any) => api.get('/doctors', { params }),
-  getBySlug: (slug: string) => api.get(`/doctors/${slug}`),
+  getBySlug: (slug: string) => api.get(`/doctors/slug/${slug}`),
   get: (id: number) => api.get(`/doctors/${id}`),
   getServices: (id: number) => api.get(`/doctors/${id}`).then(res => ({ data: res.data.usluge || [] })), // Services are included in doctor data
   getAvailableSlots: (id: number, date: string) => api.get(`/doctors/${id}/available-slots`, { params: { date } }),

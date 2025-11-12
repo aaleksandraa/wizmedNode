@@ -28,7 +28,8 @@ Route::post('/password/reset', [AuthController::class, 'resetPassword']);
 
 // Public doctor routes
 Route::get('/doctors', [DoctorController::class, 'index']);
-Route::get('/doctors/{slug}', [DoctorController::class, 'show']);
+Route::get('/doctors/slug/{slug}', [DoctorController::class, 'show']);
+Route::get('/doctors/{id}', [DoctorController::class, 'showById']);
 Route::get('/doctors/{id}/available-slots', [DoctorController::class, 'availableSlots']);
 Route::get('/doctors/{id}/booked-slots', [DoctorController::class, 'bookedSlots']);
 

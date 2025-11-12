@@ -66,6 +66,22 @@ class DoctorController extends Controller
     }
 
     /**
+     * Get doctor by ID
+     */
+    public function showById($id)
+    {
+        $doktor = Doktor::where('id', $id)
+            ->with(['specijalnostModel', 'klinika', 'usluge' => function($query) {
+                $query->where('aktivan', true);
+            }, 'ocjene' => function($query) {
+                $query->with('user:id,ime,prezime')->latest()->limit(10);
+            }])
+            ->firstOrFail();
+
+        return response()->json($doktor);
+    }
+
+    /**
      * Get available time slots for doctor
      */
     public function availableSlots(Request $request, $id)
