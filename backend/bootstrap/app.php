@@ -16,6 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
             'role' => \App\Http\Middleware\CheckRole::class,
             'doctor' => \App\Http\Middleware\EnsureDoctor::class,
         ]);
+        
+        // Enable rate limiting for API routes
+        $middleware->api(
+            prepend: [
+                \Illuminate\Routing\Middleware\ThrottleRequests::class.':api',
+            ]
+        );
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 import { AuthProvider } from "@/contexts/AuthContext";
+import { ProtectedRoute } from "@/components/ProtectedRoute";
 import Index from "./pages/Index";
 import Auth from "./pages/Auth";
 import Dashboard from "./pages/Dashboard";
@@ -32,15 +33,13 @@ const App = () => (
           <Sonner />
           <BrowserRouter>
             <Routes>
+              {/* Public routes */}
               <Route path="/" element={<Index />} />
               <Route path="/auth" element={<Auth />} />
               <Route path="/klinike" element={<Clinics />} />
               <Route path="/klinika/:slug" element={<ClinicProfile />} />
               <Route path="/klinike/specijalnost/:specijalnost" element={<ClinicsBySpecialty />} />
               <Route path="/specijalnosti" element={<Specialties />} />
-              <Route path="/dashboard" element={<Dashboard />} />
-              <Route path="/doctor-dashboard" element={<DoctorDashboard />} />
-              <Route path="/admin" element={<AdminPanel />} />
               <Route path="/doktor/:slug" element={<DoctorProfile />} />
               <Route path="/specijalnost/:naziv" element={<SpecialtyLanding />} />
               <Route path="/gradovi" element={<Cities />} />
@@ -48,6 +47,32 @@ const App = () => (
               <Route path="/doktori/:grad/:specijalnost" element={<CitySpecialtyDoctors />} />
               <Route path="/doktori/:grad" element={<CitySpecialtyDoctors />} />
               <Route path="/doktori/specijalnost/:specijalnost" element={<CitySpecialtyDoctors />} />
+              
+              {/* Protected routes - require authentication */}
+              <Route path="/dashboard" element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              } />
+              
+              {/* Doctor-only routes */}
+              <Route path="/doctor-dashboard" element={
+                <ProtectedRoute allowedRoles={['doctor']}>
+                  <DoctorDashboard />
+                </ProtectedRoute>
+              } />
+              
+              {/* Admin-only routes */}
+              <Route path="/admin" element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminPanel />
+                </ProtectedRoute>
+              } />
+              <Route path="/admin/*" element={
+                <ProtectedRoute requiredRole="admin">
+                  <AdminPanel />
+                </ProtectedRoute>
+              } />
               {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
               <Route path="*" element={<NotFound />} />
             </Routes>
