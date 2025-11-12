@@ -361,20 +361,34 @@ export default function ClinicProfile() {
                 Lokacija na mapi
               </h2>
               {clinic.latitude && clinic.longitude ? (
-                <MapView
-                  latitude={clinic.latitude}
-                  longitude={clinic.longitude}
-                  markerLabel={clinic.naziv}
-                  className="h-[400px]"
-                />
+                <>
+                  <MapView
+                    latitude={clinic.latitude}
+                    longitude={clinic.longitude}
+                    markerLabel={clinic.naziv}
+                    className="h-[400px]"
+                  />
+                  <div className="mt-4 space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                      {clinic.adresa}, {clinic.grad}
+                    </p>
+                    {clinic.google_maps_link && (
+                      <Button
+                        variant="outline"
+                        className="w-full"
+                        onClick={() => window.open(clinic.google_maps_link, '_blank')}
+                      >
+                        <MapPin className="w-4 h-4 mr-2" />
+                        Vodi me do...
+                      </Button>
+                    )}
+                  </div>
+                </>
               ) : (
                 <div className="h-[400px] flex items-center justify-center bg-muted rounded-lg">
                   <p className="text-muted-foreground">Lokacija nije dostupna</p>
                 </div>
               )}
-              <p className="text-sm text-muted-foreground mt-3">
-                {clinic.adresa}, {clinic.grad}
-              </p>
             </Card>
 
             <Card className="p-6">

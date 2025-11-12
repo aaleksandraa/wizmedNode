@@ -613,20 +613,34 @@ export default function DoctorProfile() {
               </CardHeader>
               <CardContent>
                 {doctor.latitude && doctor.longitude ? (
-                  <MapView
-                    latitude={doctor.latitude}
-                    longitude={doctor.longitude}
-                    markerLabel={`Dr. ${doctor.ime} ${doctor.prezime}`}
-                    className="h-[300px]"
-                  />
+                  <>
+                    <MapView
+                      latitude={doctor.latitude}
+                      longitude={doctor.longitude}
+                      markerLabel={`Dr. ${doctor.ime} ${doctor.prezime}`}
+                      className="h-[300px]"
+                    />
+                    <div className="mt-4 space-y-2">
+                      <p className="text-sm text-muted-foreground">
+                        {doctor.lokacija}, {doctor.grad}
+                      </p>
+                      {doctor.google_maps_link && (
+                        <Button
+                          variant="outline"
+                          className="w-full"
+                          onClick={() => window.open(doctor.google_maps_link, '_blank')}
+                        >
+                          <MapPin className="w-4 h-4 mr-2" />
+                          Vodi me do...
+                        </Button>
+                      )}
+                    </div>
+                  </>
                 ) : (
                   <div className="h-[300px] flex items-center justify-center bg-muted rounded-lg">
                     <p className="text-muted-foreground">Lokacija nije dostupna</p>
                   </div>
                 )}
-                <p className="text-sm text-muted-foreground mt-3">
-                  {doctor.lokacija}, {doctor.grad}
-                 </p>
                </CardContent>
              </Card>
            </div>

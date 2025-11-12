@@ -39,6 +39,7 @@ const createCustomIcon = (color: string) => {
 
 interface Doctor {
   id: string;
+  slug?: string;
   name: string;
   specialty: string;
   rating: number;
@@ -46,6 +47,8 @@ interface Doctor {
   location: string;
   phone: string;
   acceptsOnline: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 interface DoctorsMapViewProps {
@@ -111,87 +114,83 @@ export function DoctorsMapView({ doctors, className = '' }: DoctorsMapViewProps)
     markersRef.current.forEach(marker => marker.remove());
     markersRef.current = [];
 
-    // Group doctors by city
-    const doctorsByCity = doctors.reduce((acc, doctor) => {
-      const city = doctor.location;
-      if (!acc[city]) {
-        acc[city] = [];
+    // Add markers for each doctor with coordinates
+    doctors.forEach((doctor) => {
+      let lat: number;
+      let lng: number;
+
+      // Use doctor's actual coordinates if available, otherwise fallback to city coordinates
+      if (doctor.latitude && doctor.longitude) {
+        lat = doctor.latitude;
+        lng = doctor.longitude;
+      } else {
+        const coords = cityCoordinates[doctor.location];
+        if (!coords) return;
+        [lat, lng] = coords;
+        // Add small random offset when using city coordinates to prevent overlap
+        lat += (Math.random() - 0.5) * 0.01;
+        lng += (Math.random() - 0.5) * 0.01;
       }
-      acc[city].push(doctor);
-      return acc;
-    }, {} as Record<string, Doctor[]>);
 
-    // Add markers for each city with doctors
-    Object.entries(doctorsByCity).forEach(([city, cityDoctors]) => {
-      const coords = cityCoordinates[city];
-      if (!coords) return;
-
-      const [lat, lng] = coords;
+      // Ensure rating is a number
+      const rating = Number(doctor.rating) || 0;
+      const reviewCount = Number(doctor.reviewCount) || 0;
       
-      // Add slight offset for multiple doctors in same city
-      cityDoctors.forEach((doctor, index) => {
-        const offset = index * 0.005; // Small offset to prevent overlap
-        const adjustedLat = lat + (Math.random() - 0.5) * offset;
-        const adjustedLng = lng + (Math.random() - 0.5) * offset;
+      const color = rating >= 4.5 ? '#10b981' : rating >= 4 ? '#3b82f6' : '#8b5cf6';
+      const marker = L.marker([lat, lng], {
+        icon: createCustomIcon(color),
+      }).addTo(mapRef.current!);
 
-        // Ensure rating is a number
-        const rating = Number(doctor.rating) || 0;
-        const reviewCount = Number(doctor.reviewCount) || 0;
-        
-        const color = rating >= 4.5 ? '#10b981' : rating >= 4 ? '#3b82f6' : '#8b5cf6';
-        const marker = L.marker([adjustedLat, adjustedLng], {
-          icon: createCustomIcon(color),
-        }).addTo(mapRef.current!);
+      const profileUrl = doctor.slug ? `/doktor/${doctor.slug}` : `/doctor/${doctor.id}`;
 
-        const popupContent = `
-          <div style="min-width: 200px; font-family: system-ui, -apple-system, sans-serif;">
-            <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #1f2937;">
-              ${doctor.name}
-            </h3>
-            <p style="margin: 4px 0; color: #6b7280; font-size: 14px;">
-              ${doctor.specialty}
-            </p>
-            <div style="display: flex; align-items: center; gap: 4px; margin: 8px 0;">
-              <span style="color: #f59e0b; font-size: 16px;">⭐</span>
-              <span style="font-weight: 600; color: #1f2937;">${rating.toFixed(1)}</span>
-              <span style="color: #9ca3af; font-size: 12px;">(${reviewCount})</span>
-            </div>
-            <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
-              📍 ${city}
-            </p>
-            <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
-              📞 ${doctor.phone}
-            </p>
-            ${doctor.acceptsOnline ? 
-              '<span style="display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-top: 4px;">💻 Online konsultacije</span>' 
-              : ''
-            }
-            <button 
-              onclick="window.location.href='/doctor/${doctor.id}'"
-              style="
-                width: 100%;
-                margin-top: 12px;
-                padding: 8px 16px;
-                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                color: white;
-                border: none;
-                border-radius: 6px;
-                cursor: pointer;
-                font-weight: 500;
-                font-size: 14px;
-                transition: transform 0.2s;
-              "
-              onmouseover="this.style.transform='scale(1.02)'"
-              onmouseout="this.style.transform='scale(1)'"
-            >
-              Pogledaj profil
-            </button>
+      const popupContent = `
+        <div style="min-width: 200px; font-family: system-ui, -apple-system, sans-serif;">
+          <h3 style="margin: 0 0 8px 0; font-size: 16px; font-weight: 600; color: #1f2937;">
+            ${doctor.name}
+          </h3>
+          <p style="margin: 4px 0; color: #6b7280; font-size: 14px;">
+            ${doctor.specialty}
+          </p>
+          <div style="display: flex; align-items: center; gap: 4px; margin: 8px 0;">
+            <span style="color: #f59e0b; font-size: 16px;">⭐</span>
+            <span style="font-weight: 600; color: #1f2937;">${rating.toFixed(1)}</span>
+            <span style="color: #9ca3af; font-size: 12px;">(${reviewCount})</span>
           </div>
-        `;
+          <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
+            📍 ${doctor.location}
+          </p>
+          <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
+            📞 ${doctor.phone}
+          </p>
+          ${doctor.acceptsOnline ? 
+            '<span style="display: inline-block; background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 12px; font-size: 11px; margin-top: 4px;">💻 Online konsultacije</span>' 
+            : ''
+          }
+          <button 
+            onclick="window.location.href='${profileUrl}'"
+            style="
+              width: 100%;
+              margin-top: 12px;
+              padding: 8px 16px;
+              background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+              color: white;
+              border: none;
+              border-radius: 6px;
+              cursor: pointer;
+              font-weight: 500;
+              font-size: 14px;
+              transition: transform 0.2s;
+            "
+            onmouseover="this.style.transform='scale(1.02)'"
+            onmouseout="this.style.transform='scale(1)'"
+          >
+            Pogledaj profil
+          </button>
+        </div>
+      `;
 
-        marker.bindPopup(popupContent);
-        markersRef.current.push(marker);
-      });
+      marker.bindPopup(popupContent);
+      markersRef.current.push(marker);
     });
 
     // Fit bounds to show all markers if there are any

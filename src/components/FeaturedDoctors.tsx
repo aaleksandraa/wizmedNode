@@ -25,6 +25,7 @@ interface Doctor {
 
 interface DoctorCardProps {
   id: string;
+  slug?: string;
   name: string;
   specialty: string;
   rating: number;
@@ -34,6 +35,8 @@ interface DoctorCardProps {
   phone: string;
   image: string;
   acceptsOnline: boolean;
+  latitude?: number;
+  longitude?: number;
 }
 
 export function FeaturedDoctors() {
@@ -73,6 +76,7 @@ export function FeaturedDoctors() {
 
       const formattedDoctors: DoctorCardProps[] = data.map((doctor: any) => ({
         id: doctor.id.toString(),
+        slug: doctor.slug,
         name: `${doctor.ime} ${doctor.prezime}`,
         specialty: doctor.specijalnost,
         rating: doctor.ocjena || 0,
@@ -82,7 +86,8 @@ export function FeaturedDoctors() {
         phone: doctor.telefon,
         image: doctor.slika_profila || "/placeholder.svg",
         acceptsOnline: doctor.prihvata_online,
-        slug: doctor.slug
+        latitude: doctor.latitude,
+        longitude: doctor.longitude
       }));
 
       setDoctors(formattedDoctors);
