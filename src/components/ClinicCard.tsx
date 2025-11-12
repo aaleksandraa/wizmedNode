@@ -20,6 +20,7 @@ interface Clinic {
   radno_vrijeme: any;
   doktori?: any[];
   slug?: string;
+  distance?: number;
 }
 
 interface ClinicCardProps {
@@ -45,10 +46,15 @@ export function ClinicCard({ clinic }: ClinicCardProps) {
             <Building2 className="h-16 w-16 text-primary/40" />
           </div>
         )}
-        <div className="absolute top-4 right-4">
+        <div className="absolute top-4 right-4 flex flex-col gap-2">
           <Badge variant="secondary" className="bg-white/90 text-primary">
             {clinic.grad}
           </Badge>
+          {clinic.distance && (
+            <Badge variant="default" className="bg-primary/90 text-white">
+              {clinic.distance.toFixed(1)} km
+            </Badge>
+          )}
         </div>
       </div>
 

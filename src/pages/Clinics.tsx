@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { clinicsAPI, specialtiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { ClinicCard } from '@/components/ClinicCard';
+import { ClinicsMap } from '@/components/ClinicsMap';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Button } from '@/components/ui/button';
@@ -263,16 +264,7 @@ export default function Clinics() {
 
           {/* Map View */}
           <TabsContent value="map">
-            <div className="bg-muted/30 rounded-lg p-8 text-center min-h-[500px] flex flex-col items-center justify-center">
-              <MapPin className="h-16 w-16 mx-auto mb-4 text-primary" />
-              <p className="text-lg font-medium mb-2">Prikaz mape</p>
-              <p className="text-muted-foreground mb-4">
-                Mapa sa lokacijama klinika će biti dostupna uskoro.
-              </p>
-              <p className="text-sm text-muted-foreground">
-                Za sada možete koristiti list view da vidite sve klinike.
-              </p>
-            </div>
+            <ClinicsMap clinics={filteredClinics} userLocation={userLocation} />
           </TabsContent>
         </Tabs>
       </main>
