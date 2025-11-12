@@ -25,6 +25,10 @@ class DoctorController extends Controller
             $query->bySpecialty($request->specijalnost);
         }
 
+        if ($request->has('klinika_id')) {
+            $query->where('klinika_id', $request->klinika_id);
+        }
+
         if ($request->has('search')) {
             $query->search($request->search);
         }
