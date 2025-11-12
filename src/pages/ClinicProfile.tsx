@@ -360,12 +360,18 @@ export default function ClinicProfile() {
                 <MapPin className="h-5 w-5" />
                 Lokacija na mapi
               </h2>
-              <MapView
-                latitude={clinic.latitude || 43.8564}
-                longitude={clinic.longitude || 18.4131}
-                markerLabel={clinic.naziv}
-                className="h-[400px]"
-              />
+              {clinic.latitude && clinic.longitude ? (
+                <MapView
+                  latitude={clinic.latitude}
+                  longitude={clinic.longitude}
+                  markerLabel={clinic.naziv}
+                  className="h-[400px]"
+                />
+              ) : (
+                <div className="h-[400px] flex items-center justify-center bg-muted rounded-lg">
+                  <p className="text-muted-foreground">Lokacija nije dostupna</p>
+                </div>
+              )}
               <p className="text-sm text-muted-foreground mt-3">
                 {clinic.adresa}, {clinic.grad}
               </p>

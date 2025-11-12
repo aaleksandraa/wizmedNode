@@ -612,12 +612,18 @@ export default function DoctorProfile() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <MapView
-                  latitude={43.8564}
-                  longitude={18.4131}
-                  markerLabel={`Dr. ${doctor.ime} ${doctor.prezime}`}
-                  className="h-[300px]"
-                />
+                {doctor.latitude && doctor.longitude ? (
+                  <MapView
+                    latitude={doctor.latitude}
+                    longitude={doctor.longitude}
+                    markerLabel={`Dr. ${doctor.ime} ${doctor.prezime}`}
+                    className="h-[300px]"
+                  />
+                ) : (
+                  <div className="h-[300px] flex items-center justify-center bg-muted rounded-lg">
+                    <p className="text-muted-foreground">Lokacija nije dostupna</p>
+                  </div>
+                )}
                 <p className="text-sm text-muted-foreground mt-3">
                   {doctor.lokacija}, {doctor.grad}
                  </p>
