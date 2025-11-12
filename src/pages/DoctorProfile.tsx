@@ -31,6 +31,7 @@ interface Doctor {
   ocjena?: number;
   broj_ocjena?: number;
   opis?: string;
+  slika_profila?: string;
   radno_vrijeme?: any;
 }
 
@@ -262,9 +263,17 @@ export default function DoctorProfile() {
               <CardHeader>
                 <div className="flex justify-between items-start">
                   <div className="flex items-center gap-6">
-                    <div className="w-20 h-20 rounded-full bg-primary-light flex items-center justify-center text-primary font-bold text-2xl">
-                      {doctor.ime[0]}{doctor.prezime[0]}
-                    </div>
+                    {doctor.slika_profila ? (
+                      <img 
+                        src={doctor.slika_profila} 
+                        alt={`Dr. ${doctor.ime} ${doctor.prezime}`}
+                        className="w-24 h-24 rounded-full object-cover border-4 border-primary shadow-lg"
+                      />
+                    ) : (
+                      <div className="w-24 h-24 rounded-full bg-primary-light flex items-center justify-center text-primary font-bold text-2xl border-4 border-primary shadow-lg">
+                        {doctor.ime[0]}{doctor.prezime[0]}
+                      </div>
+                    )}
                     <div>
                       <CardTitle className="text-2xl">
                         Dr. {doctor.ime} {doctor.prezime}

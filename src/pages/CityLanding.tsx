@@ -37,6 +37,7 @@ interface Doctor {
   ocjena?: number;
   broj_ocjena?: number;
   prihvata_online?: boolean;
+  slika_profila?: string;
   slug: string;
 }
 
@@ -106,6 +107,7 @@ export default function CityLanding() {
           ocjena: doctor.ocjena || 0,
           broj_ocjena: doctor.broj_ocjena || 0,
           prihvata_online: doctor.prihvata_online || false,
+          slika_profila: doctor.slika_profila,
           slug: doctor.slug
         }))
         .sort((a: Doctor, b: Doctor) => (b.ocjena || 0) - (a.ocjena || 0));
@@ -341,7 +343,8 @@ export default function CityLanding() {
                         acceptsOnline: doctor.prihvata_online || false,
                         phone: doctor.telefon,
                         nextAvailable: 'Provjerite dostupnost',
-                        image: ''
+                        image: doctor.slika_profila || '',
+                        slug: doctor.slug
                       }}
                     />
                   ))}

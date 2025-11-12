@@ -32,9 +32,17 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
   return (
     <Card className="p-6 shadow-medium hover:shadow-strong transition-all duration-300 bg-gradient-card">
       <div className="flex gap-4">
-        <div className="w-20 h-20 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold text-lg">
-          {doctor.name.split(' ').map(n => n[0]).join('')}
-        </div>
+        {doctor.image ? (
+          <img 
+            src={doctor.image} 
+            alt={doctor.name}
+            className="w-20 h-20 rounded-full object-cover border-2 border-primary"
+          />
+        ) : (
+          <div className="w-20 h-20 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold text-lg border-2 border-primary">
+            {doctor.name.split(' ').map(n => n[0]).join('')}
+          </div>
+        )}
         
         <div className="flex-1">
           <div className="flex justify-between items-start mb-2">
