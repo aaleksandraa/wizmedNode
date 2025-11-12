@@ -26,6 +26,7 @@ class DoctorsSeeder extends Seeder
                 'broj_ocjena' => 45,
                 'prihvata_online' => true,
                 'slot_trajanje_minuti' => 30,
+                'slika_profila' => 'https://ui-avatars.com/api/?name=Amir+Hodzic&size=200&background=667eea&color=fff',
             ],
             [
                 'ime' => 'Amina',
@@ -42,6 +43,7 @@ class DoctorsSeeder extends Seeder
                 'broj_ocjena' => 62,
                 'prihvata_online' => true,
                 'slot_trajanje_minuti' => 30,
+                'slika_profila' => 'https://ui-avatars.com/api/?name=Amina+Softic&size=200&background=764ba2&color=fff',
             ],
             [
                 'ime' => 'Emir',
@@ -58,6 +60,7 @@ class DoctorsSeeder extends Seeder
                 'broj_ocjena' => 38,
                 'prihvata_online' => true,
                 'slot_trajanje_minuti' => 45,
+                'slika_profila' => 'https://ui-avatars.com/api/?name=Emir+Dzeko&size=200&background=10b981&color=fff',
             ],
             [
                 'ime' => 'Selma',
@@ -74,6 +77,7 @@ class DoctorsSeeder extends Seeder
                 'broj_ocjena' => 51,
                 'prihvata_online' => true,
                 'slot_trajanje_minuti' => 30,
+                'slika_profila' => 'https://ui-avatars.com/api/?name=Selma+Softic&size=200&background=f59e0b&color=fff',
             ],
         ];
 
