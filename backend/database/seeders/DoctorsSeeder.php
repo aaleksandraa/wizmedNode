@@ -89,7 +89,7 @@ class DoctorsSeeder extends Seeder
             $user->assignRole('doctor');
 
             // Create doctor profile
-            Doktor::create([
+            $doctor = Doktor::create([
                 ...$doctorData,
                 'user_id' => $user->id,
                 'radno_vrijeme' => [
@@ -102,6 +102,11 @@ class DoctorsSeeder extends Seeder
                     'nedjelja' => ['closed' => true, 'open' => '08:00', 'close' => '16:00'],
                 ],
             ]);
+
+            // Attach specialty to doctor via pivot table
+            if ($doctor->specijalnost_id) {
+                $doctor->specijalnosti()->attach($doctor->specijalnost_id);
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { clinicsAPI, doctorsAPI } from '@/services/api';
+import { clinicsAPI, doctorsAPI, specialtiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { Breadcrumb } from '@/components/Breadcrumb';
 import { ClinicCard } from '@/components/ClinicCard';
@@ -54,23 +54,30 @@ export default function ClinicsBySpecialty() {
 
   const fetchClinics = async () => {
     try {
-      const [doctorsResponse, clinicsResponse] = await Promise.all([
-        doctorsAPI.getAll({ specijalnost: specialtyName }),
-        clinicsAPI.getAll()
-      ]);
+      // Fetch specialty by slug to get clinics from pivot table
+      const specialtyResponse = await specialtiesAPI.getBySlug(specijalnost || '');
+      const specialtyData = specialtyResponse.data;
 
-      const doctorsData = doctorsResponse.data || [];
-      const clinicsData = clinicsResponse.data || [];
-
-      const clinicIds = [...new Set(doctorsData.map((d: any) => d.klinika_id).filter(Boolean))];
-      const filteredClinicsData = clinicsData
-        .filter((clinic: any) => clinicIds.includes(clinic.id))
-        .map((clinic: any) => ({
-          ...clinic,
-          doktori: doctorsData.filter((d: any) => d.klinika_id === clinic.id)
+      if (specialtyData && specialtyData.klinike) {
+        // Get clinics from the specialty's clinics relationship (pivot table)
+        const clinicsFromSpecialty = specialtyData.klinike || [];
+        
+        const clinicsData = clinicsFromSpecialty.map((clinic: any) => ({
+          id: clinic.id,
+          naziv: clinic.naziv,
+          opis: clinic.opis,
+          adresa: clinic.adresa,
+          grad: clinic.grad,
+          telefon: clinic.telefon,
+          email: clinic.email,
+          website: clinic.website,
+          slike: clinic.slike || [],
+          radno_vrijeme: clinic.radno_vrijeme,
+          doktori: clinic.doktori || []
         }));
 
-      setClinics(filteredClinicsData);
+        setClinics(clinicsData);
+      }
     } catch (error) {
       console.error('Error fetching clinics:', error);
     } finally {

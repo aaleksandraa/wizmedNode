@@ -34,7 +34,12 @@ class Specijalnost extends Model
 
     public function doktori()
     {
-        return $this->hasMany(Doktor::class, 'specijalnost_id');
+        return $this->belongsToMany(Doktor::class, 'doktor_specijalnost');
+    }
+
+    public function klinike()
+    {
+        return $this->belongsToMany(Klinika::class, 'klinika_specijalnost');
     }
 
     // Scopes

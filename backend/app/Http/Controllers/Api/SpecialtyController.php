@@ -20,7 +20,7 @@ class SpecialtyController extends Controller
     public function show($slug)
     {
         $specialty = Specijalnost::where('slug', $slug)
-            ->with(['children', 'doktori'])
+            ->with(['children', 'doktori', 'klinike'])
             ->firstOrFail();
         return response()->json($specialty);
     }

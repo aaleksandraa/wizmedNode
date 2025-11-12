@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Check, ChevronsUpDown, X } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
 import {
   Command,
   CommandEmpty,
@@ -14,6 +14,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
+import { Badge } from '@/components/ui/badge';
 
 interface Specialty {
   id: number;
@@ -31,7 +32,7 @@ export function MultiSelectSpecialties({
   specialties,
   selectedIds,
   onChange,
-  placeholder = "Izaberite specijalnosti..."
+  placeholder = 'Izaberite specijalnosti...'
 }: MultiSelectSpecialtiesProps) {
   const [open, setOpen] = useState(false);
 
@@ -59,27 +60,27 @@ export function MultiSelectSpecialties({
             aria-expanded={open}
             className="w-full justify-between"
           >
-            {selectedIds.length > 0
-              ? `${selectedIds.length} specijalnosti izabrano`
+            {selectedSpecialties.length > 0
+              ? `${selectedSpecialties.length} izabrano`
               : placeholder}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
           </Button>
         </PopoverTrigger>
         <PopoverContent className="w-full p-0">
           <Command>
-            <CommandInput placeholder="Pretražite specijalnosti..." />
-            <CommandEmpty>Nije pronađena specijalnost.</CommandEmpty>
+            <CommandInput placeholder="Pretraži specijalnosti..." />
+            <CommandEmpty>Nema rezultata.</CommandEmpty>
             <CommandGroup className="max-h-64 overflow-auto">
               {specialties.map((specialty) => (
                 <CommandItem
                   key={specialty.id}
                   onSelect={() => toggleSpecialty(specialty.id)}
-                  className="cursor-pointer"
                 >
                   <Check
-                    className={`mr-2 h-4 w-4 ${
+                    className={cn(
+                      "mr-2 h-4 w-4",
                       selectedIds.includes(specialty.id) ? "opacity-100" : "opacity-0"
-                    }`}
+                    )}
                   />
                   {specialty.naziv}
                 </CommandItem>
@@ -89,19 +90,15 @@ export function MultiSelectSpecialties({
         </PopoverContent>
       </Popover>
 
-      {/* Selected Specialties Display */}
       {selectedSpecialties.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {selectedSpecialties.map((specialty) => (
-            <Badge
-              key={specialty.id}
-              variant="secondary"
-              className="pl-3 pr-1 py-1 text-sm"
-            >
+            <Badge key={specialty.id} variant="secondary" className="flex items-center gap-1">
               {specialty.naziv}
               <button
+                type="button"
                 onClick={() => removeSpecialty(specialty.id)}
-                className="ml-1 rounded-full hover:bg-muted p-1"
+                className="ml-1 hover:bg-secondary-foreground/20 rounded-full"
               >
                 <X className="h-3 w-3" />
               </button>
@@ -112,4 +109,3 @@ export function MultiSelectSpecialties({
     </div>
   );
 }
-

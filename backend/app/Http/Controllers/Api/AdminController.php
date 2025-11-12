@@ -67,13 +67,22 @@ class AdminController extends Controller
     public function updateDoktor(Request $request, $id)
     {
         $doktor = Doktor::findOrFail($id);
+        
+        // Handle specialty_ids separately for sync
+        $specialtyIds = $request->input('specialty_ids');
+        
         $doktor->update($request->only([
             'ime', 'prezime', 'email', 'telefon', 'specijalnost', 'specijalnost_id',
             'grad', 'lokacija', 'postanski_broj', 'mjesto', 'opstina', 'latitude', 'longitude', 
             'slika_profila', 'klinika_id', 'opis', 'prihvata_online', 'slot_trajanje_minuti', 'radno_vrijeme'
         ]));
         
-        return response()->json(['message' => 'Doctor updated', 'doktor' => $doktor]);
+        // Sync specialties if provided
+        if ($specialtyIds !== null) {
+            $doktor->specijalnosti()->sync($specialtyIds);
+        }
+        
+        return response()->json(['message' => 'Doctor updated', 'doktor' => $doktor->fresh()->load('specijalnosti')]);
     }
 
     public function deleteDoktor($id)

@@ -14,7 +14,7 @@ class DoctorController extends Controller
     public function index(Request $request)
     {
         $query = Doktor::query()
-            ->with(['specijalnostModel', 'klinika']);
+            ->with(['specijalnostModel', 'klinika', 'specijalnosti']);
 
         // Filters
         if ($request->has('grad')) {
@@ -55,7 +55,7 @@ class DoctorController extends Controller
     public function show($slug)
     {
         $doktor = Doktor::where('slug', $slug)
-            ->with(['specijalnostModel', 'klinika', 'usluge' => function($query) {
+            ->with(['specijalnostModel', 'klinika', 'specijalnosti', 'usluge' => function($query) {
                 $query->where('aktivan', true);
             }, 'ocjene' => function($query) {
                 $query->with('user:id,ime,prezime')->latest()->limit(10);
@@ -71,7 +71,7 @@ class DoctorController extends Controller
     public function showById($id)
     {
         $doktor = Doktor::where('id', $id)
-            ->with(['specijalnostModel', 'klinika', 'usluge' => function($query) {
+            ->with(['specijalnostModel', 'klinika', 'specijalnosti', 'usluge' => function($query) {
                 $query->where('aktivan', true);
             }, 'ocjene' => function($query) {
                 $query->with('user:id,ime,prezime')->latest()->limit(10);
@@ -166,7 +166,7 @@ class DoctorController extends Controller
         }
 
         $doktor = Doktor::where('email', $user->email)
-            ->with(['specijalnostModel', 'klinika', 'usluge'])
+            ->with(['specijalnostModel', 'klinika', 'usluge', 'specijalnosti'])
             ->first();
 
         if (!$doktor) {
@@ -200,15 +200,26 @@ class DoctorController extends Controller
             'longitude' => 'sometimes|numeric',
             'slika_profila' => 'sometimes|string',
             'klinika_id' => 'sometimes|nullable|exists:klinike,id',
+            'specialty_ids' => 'sometimes|array',
+            'specialty_ids.*' => 'exists:specijalnosti,id',
             'prihvata_online' => 'sometimes|boolean',
             'slot_trajanje_minuti' => 'sometimes|integer|min:5|max:120',
         ]);
 
+        // Remove specialty_ids from update data as it needs sync
+        $specialtyIds = $validated['specialty_ids'] ?? null;
+        unset($validated['specialty_ids']);
+
         $doktor->update($validated);
+
+        // Sync specialties if provided
+        if ($specialtyIds !== null) {
+            $doktor->specijalnosti()->sync($specialtyIds);
+        }
 
         return response()->json([
             'message' => 'Profil uspješno ažuriran',
-            'doktor' => $doktor
+            'doktor' => $doktor->fresh()->load('specijalnosti')
         ]);
     }
 

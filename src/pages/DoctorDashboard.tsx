@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { doctorsAPI, appointmentsAPI, servicesAPI, uploadAPI, clinicsAPI } from '@/services/api';
+import { doctorsAPI, appointmentsAPI, servicesAPI, uploadAPI, clinicsAPI, specialtiesAPI } from '@/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -16,6 +16,7 @@ import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Tra
 import { format } from 'date-fns';
 import { AddAppointmentForm } from '@/components/AddAppointmentForm';
 import { Navbar } from '@/components/Navbar';
+import { MultiSelectSpecialties } from '@/components/MultiSelectSpecialties';
 
 interface DoctorProfile {
   id: number;
@@ -76,6 +77,8 @@ export default function DoctorDashboard() {
   const [uploadingImage, setUploadingImage] = useState(false);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
   const [clinics, setClinics] = useState<Array<{id: number; naziv: string; adresa: string}>>([]);
+  const [specialties, setSpecialties] = useState<Array<{id: number; naziv: string}>>([]);
+  const [selectedSpecialtyIds, setSelectedSpecialtyIds] = useState<number[]>([]);
 
   const [newService, setNewService] = useState({
     naziv: '',
@@ -112,6 +115,7 @@ export default function DoctorDashboard() {
     if (isDoctor) {
       fetchDoctorData();
       fetchClinics();
+      fetchSpecialties();
     }
   }, [isDoctor]);
 
@@ -156,6 +160,10 @@ export default function DoctorDashboard() {
         if (data.odmori && Array.isArray(data.odmori)) {
           setHolidays(data.odmori as Array<{ od: string; do: string; razlog: string }>);
         }
+        // Set selected specialties from profile
+        if (data.specijalnosti && Array.isArray(data.specijalnosti)) {
+          setSelectedSpecialtyIds(data.specijalnosti.map((s: any) => s.id));
+        }
       }
     } catch (error) {
       console.error('Error fetching doctor profile:', error);
@@ -186,6 +194,15 @@ export default function DoctorDashboard() {
       })));
     } catch (error) {
       console.error('Error fetching clinics:', error);
+    }
+  };
+
+  const fetchSpecialties = async () => {
+    try {
+      const response = await specialtiesAPI.getAll();
+      setSpecialties(response.data || []);
+    } catch (error) {
+      console.error('Error fetching specialties:', error);
     }
   };
 
@@ -231,6 +248,7 @@ export default function DoctorDashboard() {
       lokacija: profile.lokacija,
       opis: profile.opis,
       klinika_id: profile.klinika_id || null,
+      specialty_ids: selectedSpecialtyIds,
       prihvata_online: profile.prihvata_online,
       slot_trajanje_minuti: profile.slot_trajanje_minuti,
       radno_vrijeme: workingHours,
@@ -580,11 +598,16 @@ export default function DoctorDashboard() {
                       </div>
                     </div>
                     <div>
-                      <Label>Specijalnost</Label>
-                      <Input
-                        value={profile.specijalnost}
-                        onChange={(e) => setProfile({...profile, specijalnost: e.target.value})}
+                      <Label>Specijalnosti</Label>
+                      <MultiSelectSpecialties
+                        specialties={specialties}
+                        selectedIds={selectedSpecialtyIds}
+                        onChange={setSelectedSpecialtyIds}
+                        placeholder="Izaberite specijalnosti..."
                       />
+                      <p className="text-xs text-muted-foreground mt-1">
+                        Možete izabrati više specijalnosti koje praktikujete
+                      </p>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
                       <div>

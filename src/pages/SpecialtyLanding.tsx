@@ -196,37 +196,35 @@ export default function SpecialtyLanding() {
 
   const fetchDoctors = async () => {
     try {
-      const [doctorsResponse, specialtyResponse] = await Promise.all([
-        doctorsAPI.getAll({ specijalnost: specialtyName }),
-        specialtiesAPI.getAll().catch(() => ({ data: [] }))
-      ]);
-
-      const specialtyData = (specialtyResponse.data || []).find((s: any) =>
-        s.naziv.toLowerCase() === specialtyName.toLowerCase()
-      );
+      // Fetch specialty by slug to get doctors from pivot table
+      const specialtyResponse = await specialtiesAPI.getBySlug(naziv || '');
+      const specialtyData = specialtyResponse.data;
 
       if (specialtyData) {
         setSpecialtyInfo(specialtyData);
+        
+        // Get doctors from the specialty's doctors relationship (pivot table)
+        const doctorsFromSpecialty = specialtyData.doktori || [];
+        
+        const doctorsData: Doctor[] = doctorsFromSpecialty.map((doctor: any) => ({
+          id: doctor.id,
+          ime: doctor.ime,
+          prezime: doctor.prezime,
+          specijalnost: doctor.specijalnost,
+          grad: doctor.grad,
+          lokacija: doctor.lokacija,
+          telefon: doctor.telefon,
+          ocjena: doctor.ocjena || 0,
+          broj_ocjena: doctor.broj_ocjena || 0,
+          prihvata_online: doctor.prihvata_online || false,
+          opis: doctor.opis,
+          slug: doctor.slug
+        }));
+
+        setDoctors(doctorsData.sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0)).slice(0, 12));
       }
-
-      const doctorsData: Doctor[] = (doctorsResponse.data || []).map((doctor: any) => ({
-        id: doctor.id,
-        ime: doctor.ime,
-        prezime: doctor.prezime,
-        specijalnost: doctor.specijalnost,
-        grad: doctor.grad,
-        lokacija: doctor.lokacija,
-        telefon: doctor.telefon,
-        ocjena: doctor.ocjena || 0,
-        broj_ocjena: doctor.broj_ocjena || 0,
-        prihvata_online: doctor.prihvata_online || false,
-        opis: doctor.opis,
-        slug: doctor.slug
-      }));
-
-      setDoctors(doctorsData.sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0)).slice(0, 12));
     } catch (error) {
-      console.error('Error fetching doctors:', error);
+      console.error('Error fetching specialty and doctors:', error);
     } finally {
       setLoading(false);
     }

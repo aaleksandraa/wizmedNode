@@ -113,7 +113,12 @@ class ClinicsSeeder extends Seeder
         ];
 
         foreach ($clinics as $clinic) {
-            Klinika::create($clinic);
+            $klinika = Klinika::create($clinic);
+            
+            // Attach specialty to clinic via pivot table
+            if (isset($clinic['specijalnost_id'])) {
+                $klinika->specijalnosti()->attach($clinic['specijalnost_id']);
+            }
         }
     }
 }
