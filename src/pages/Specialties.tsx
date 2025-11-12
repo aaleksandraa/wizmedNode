@@ -77,8 +77,8 @@ export default function Specialties() {
     return roots;
   };
 
-  const handleSpecialtyClick = (specialtyName: string) => {
-    navigate(`/?specialty=${encodeURIComponent(specialtyName)}`);
+  const handleSpecialtyClick = (specialty: Specialty) => {
+    navigate(`/specijalnost/${specialty.slug}`);
   };
 
   if (loading) {
@@ -128,7 +128,7 @@ export default function Specialties() {
                   {/* Main Category Card */}
                   <Card 
                     className="p-6 hover:shadow-medium transition-all cursor-pointer group"
-                    onClick={() => handleSpecialtyClick(category.naziv)}
+                    onClick={() => handleSpecialtyClick(category)}
                   >
                     <div className="flex items-center justify-between mb-2">
                       <h3 className="font-semibold text-lg group-hover:text-primary transition-colors">
@@ -148,7 +148,7 @@ export default function Specialties() {
                     <Card 
                       key={subspec.id}
                       className="p-6 hover:shadow-medium transition-all cursor-pointer group"
-                      onClick={() => handleSpecialtyClick(subspec.naziv)}
+                      onClick={() => handleSpecialtyClick(subspec)}
                     >
                       <div className="flex items-center justify-between mb-2">
                         <h3 className="font-semibold group-hover:text-primary transition-colors">
