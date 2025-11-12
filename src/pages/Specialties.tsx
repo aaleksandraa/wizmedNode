@@ -29,11 +29,14 @@ export default function Specialties() {
     try {
       const [specialtiesResponse, doctorsResponse] = await Promise.all([
         specialtiesAPI.getAll(),
-        doctorsAPI.getAll()
+        doctorsAPI.getAll({ per_page: 1000 }) // Get all doctors without pagination for counting
       ]);
 
       const specialtiesData = specialtiesResponse.data || [];
-      const doctorsData = doctorsResponse.data || [];
+      // Handle paginated response from doctors API
+      const doctorsData = Array.isArray(doctorsResponse.data) 
+        ? doctorsResponse.data 
+        : (doctorsResponse.data?.data || []);
 
       const doctorCounts: { [key: string]: number } = {};
       doctorsData.forEach((doc: any) => {
