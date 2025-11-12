@@ -869,12 +869,14 @@ export default function AdminPanel() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-primary p-6">
-      <div className="max-w-7xl mx-auto">
-        <div className="flex items-center gap-3 mb-8">
-          <Users className="h-8 w-8 text-primary" />
-          <h1 className="text-3xl font-bold text-foreground">Admin Panel</h1>
-        </div>
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-gradient-primary p-6">
+        <div className="max-w-7xl mx-auto">
+          <div className="flex items-center gap-3 mb-8">
+            <Users className="h-8 w-8 text-primary" />
+            <h1 className="text-3xl font-bold text-foreground">Admin Panel</h1>
+          </div>
 
         <Tabs defaultValue="doctors" className="space-y-6">
           <TabsList className="grid w-full grid-cols-4">
@@ -1723,6 +1725,6 @@ export default function AdminPanel() {
           </TabsContent>
         </Tabs>
       </div>
-    </div>
+    </>
   );
 }

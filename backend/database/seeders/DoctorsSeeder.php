@@ -93,13 +93,13 @@ class DoctorsSeeder extends Seeder
                 ...$doctorData,
                 'user_id' => $user->id,
                 'radno_vrijeme' => [
-                    'monday' => ['radi' => true, 'od' => '08:00', 'do' => '16:00'],
-                    'tuesday' => ['radi' => true, 'od' => '08:00', 'do' => '16:00'],
-                    'wednesday' => ['radi' => true, 'od' => '08:00', 'do' => '16:00'],
-                    'thursday' => ['radi' => true, 'od' => '08:00', 'do' => '16:00'],
-                    'friday' => ['radi' => true, 'od' => '08:00', 'do' => '14:00'],
-                    'saturday' => ['radi' => false],
-                    'sunday' => ['radi' => false],
+                    'ponedjeljak' => ['closed' => false, 'open' => '08:00', 'close' => '16:00'],
+                    'utorak' => ['closed' => false, 'open' => '08:00', 'close' => '16:00'],
+                    'srijeda' => ['closed' => false, 'open' => '08:00', 'close' => '16:00'],
+                    'četvrtak' => ['closed' => false, 'open' => '08:00', 'close' => '16:00'],
+                    'petak' => ['closed' => false, 'open' => '08:00', 'close' => '14:00'],
+                    'subota' => ['closed' => true, 'open' => '08:00', 'close' => '16:00'],
+                    'nedjelja' => ['closed' => true, 'open' => '08:00', 'close' => '16:00'],
                 ],
             ]);
         }
