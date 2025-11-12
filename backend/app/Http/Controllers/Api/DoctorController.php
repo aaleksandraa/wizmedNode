@@ -199,6 +199,7 @@ class DoctorController extends Controller
             'latitude' => 'sometimes|numeric',
             'longitude' => 'sometimes|numeric',
             'slika_profila' => 'sometimes|string',
+            'klinika_id' => 'sometimes|nullable|exists:klinike,id',
             'prihvata_online' => 'sometimes|boolean',
             'slot_trajanje_minuti' => 'sometimes|integer|min:5|max:120',
         ]);

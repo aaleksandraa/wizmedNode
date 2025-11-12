@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { doctorsAPI, appointmentsAPI, servicesAPI, uploadAPI } from '@/services/api';
+import { doctorsAPI, appointmentsAPI, servicesAPI, uploadAPI, clinicsAPI } from '@/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
 import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save, Upload } from 'lucide-react';
 import { format } from 'date-fns';
@@ -27,6 +28,7 @@ interface DoctorProfile {
   lokacija: string;
   opis?: string;
   slika_profila?: string;
+  klinika_id?: number;
   klinika_naziv?: string;
   klinika_adresa?: string;
   radno_vrijeme?: any;
@@ -73,6 +75,7 @@ export default function DoctorDashboard() {
   const [editingProfile, setEditingProfile] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
+  const [clinics, setClinics] = useState<Array<{id: number; naziv: string; adresa: string}>>([]);
 
   const [newService, setNewService] = useState({
     naziv: '',
@@ -108,6 +111,7 @@ export default function DoctorDashboard() {
   useEffect(() => {
     if (isDoctor) {
       fetchDoctorData();
+      fetchClinics();
     }
   }, [isDoctor]);
 
@@ -171,6 +175,20 @@ export default function DoctorDashboard() {
     }
   };
 
+  const fetchClinics = async () => {
+    try {
+      const response = await clinicsAPI.getAll();
+      const clinicsList = Array.isArray(response.data) ? response.data : (response.data?.data || []);
+      setClinics(clinicsList.map((clinic: any) => ({
+        id: clinic.id,
+        naziv: clinic.naziv,
+        adresa: clinic.adresa
+      })));
+    } catch (error) {
+      console.error('Error fetching clinics:', error);
+    }
+  };
+
   const fetchAppointments = async () => {
     if (!user?.email) return;
 
@@ -212,6 +230,7 @@ export default function DoctorDashboard() {
       grad: profile.grad,
       lokacija: profile.lokacija,
       opis: profile.opis,
+      klinika_id: profile.klinika_id || null,
       prihvata_online: profile.prihvata_online,
       slot_trajanje_minuti: profile.slot_trajanje_minuti,
       radno_vrijeme: workingHours,
@@ -583,21 +602,50 @@ export default function DoctorDashboard() {
                         />
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="space-y-4">
                       <div>
-                        <Label>Naziv klinike</Label>
-                        <Input
-                          value={profile.klinika_naziv || ''}
-                          onChange={(e) => setProfile({...profile, klinika_naziv: e.target.value})}
-                        />
+                        <Label>Klinika</Label>
+                        <Select
+                          value={profile.klinika_id?.toString() || ''}
+                          onValueChange={(value) => {
+                            if (value === 'custom') {
+                              // Enable custom clinic name input
+                              setProfile({...profile, klinika_id: undefined, klinika_naziv: '', klinika_adresa: ''});
+                            } else {
+                              const selectedClinic = clinics.find(c => c.id.toString() === value);
+                              setProfile({
+                                ...profile, 
+                                klinika_id: parseInt(value),
+                                klinika_naziv: selectedClinic?.naziv || '',
+                                klinika_adresa: selectedClinic?.adresa || ''
+                              });
+                            }
+                          }}
+                        >
+                          <SelectTrigger>
+                            <SelectValue placeholder="Izaberite kliniku ili unesite ručno" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {clinics.map((clinic) => (
+                              <SelectItem key={clinic.id} value={clinic.id.toString()}>
+                                {clinic.naziv} - {clinic.adresa}
+                              </SelectItem>
+                            ))}
+                            <SelectItem value="custom">Ručno unesi naziv klinike</SelectItem>
+                          </SelectContent>
+                        </Select>
                       </div>
-                      <div>
-                        <Label>Adresa klinike</Label>
-                        <Input
-                          value={profile.klinika_adresa || ''}
-                          onChange={(e) => setProfile({...profile, klinika_adresa: e.target.value})}
-                        />
-                      </div>
+                      
+                      {!profile.klinika_id && (
+                        <div>
+                          <Label>Naziv klinike (ručni unos)</Label>
+                          <Input
+                            value={profile.klinika_naziv || ''}
+                            onChange={(e) => setProfile({...profile, klinika_naziv: e.target.value})}
+                            placeholder="Unesite naziv klinike"
+                          />
+                        </div>
+                      )}
                     </div>
                     <div>
                       <Label>Opis</Label>
@@ -674,26 +722,13 @@ export default function DoctorDashboard() {
                         <p className="font-medium">{profile.lokacija}</p>
                       </div>
                     </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div>
-                        <Label className="text-sm text-muted-foreground">Grad</Label>
-                        <p className="font-medium">{profile.grad}</p>
-                      </div>
-                      <div>
-                        <Label className="text-sm text-muted-foreground">Lokacija</Label>
-                        <p className="font-medium">{profile.lokacija}</p>
-                      </div>
-                    </div>
                     {profile.klinika_naziv && (
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label className="text-sm text-muted-foreground">Klinika</Label>
-                          <p className="font-medium">{profile.klinika_naziv}</p>
-                        </div>
-                        <div>
-                          <Label className="text-sm text-muted-foreground">Adresa klinike</Label>
-                          <p className="font-medium">{profile.klinika_adresa}</p>
-                        </div>
+                      <div>
+                        <Label className="text-sm text-muted-foreground">Klinika</Label>
+                        <p className="font-medium">{profile.klinika_naziv}</p>
+                        {profile.klinika_adresa && (
+                          <p className="text-sm text-muted-foreground mt-1">{profile.klinika_adresa}</p>
+                        )}
                       </div>
                     )}
                     {profile.opis && (
