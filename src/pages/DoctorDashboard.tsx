@@ -56,9 +56,16 @@ interface Appointment {
   napomene?: string;
   status: string;
   user_id?: string | null;
+  guest_telefon?: string;
+  guest_email?: string;
+  usluga?: {
+    naziv: string;
+  };
   user: {
     ime?: string;
     prezime?: string;
+    telefon?: string;
+    email?: string;
   };
 }
 
@@ -1217,7 +1224,16 @@ export default function DoctorDashboard() {
                                   <Clock className="w-3 h-3 inline mr-1" />
                                   {format(new Date(appointment.datum_vrijeme), 'HH:mm')}
                                 </p>
+                                {appointment.usluga && (
+                                  <p className="text-sm"><strong>Usluga:</strong> {appointment.usluga.naziv}</p>
+                                )}
                                 <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                                {(appointment.user?.telefon || appointment.guest_telefon) && (
+                                  <p className="text-sm"><strong>Telefon:</strong> {appointment.user?.telefon || appointment.guest_telefon}</p>
+                                )}
+                                {(appointment.user?.email || appointment.guest_email) && (
+                                  <p className="text-sm"><strong>Email:</strong> {appointment.user?.email || appointment.guest_email}</p>
+                                )}
                                 {appointment.napomene && (
                                   <p className="text-sm"><strong>Napomene:</strong> {appointment.napomene}</p>
                                 )}
@@ -1318,20 +1334,31 @@ export default function DoctorDashboard() {
                                 <Calendar className="w-4 h-4 inline mr-1" />
                                 {format(new Date(appointment.datum_vrijeme), 'dd.MM.yyyy HH:mm')}
                               </div>
+                              {appointment.usluga && (
+                                <p className="text-sm"><strong>Usluga:</strong> {appointment.usluga.naziv}</p>
+                              )}
                               <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                              {(appointment.user?.telefon || appointment.guest_telefon) && (
+                                <p className="text-sm"><strong>Telefon:</strong> {appointment.user?.telefon || appointment.guest_telefon}</p>
+                              )}
+                              {(appointment.user?.email || appointment.guest_email) && (
+                                <p className="text-sm"><strong>Email:</strong> {appointment.user?.email || appointment.guest_email}</p>
+                              )}
                               {appointment.napomene && (
                                 <p className="text-sm whitespace-pre-line"><strong>Napomene:</strong> {appointment.napomene}</p>
                               )}
                             </div>
                             <div className="flex gap-2">
-                              {appointment.status !== 'završen' && (
+                              {appointment.status !== 'završen' && appointment.status !== 'otkazan' && (
                                 <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'završen')}>
                                   Završi
                                 </Button>
                               )}
-                              <Button size="sm" variant="destructive" onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}>
-                                Otkaži
-                              </Button>
+                              {appointment.status !== 'otkazan' && (
+                                <Button size="sm" variant="destructive" onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}>
+                                  Otkaži
+                                </Button>
+                              )}
                             </div>
                           </div>
                         </CardContent>
