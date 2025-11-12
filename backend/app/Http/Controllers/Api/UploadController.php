@@ -27,10 +27,24 @@ class UploadController extends Controller
             // Optimize and convert to webp
             $img = Image::read($image);
             $img->scale(width: 800);
+            
+            // Encode to WebP
             $encoded = $img->toWebp(quality: 80);
             
+            \Log::info('Image processed', [
+                'original_size' => strlen($image->get()),
+                'encoded_size' => strlen($encoded),
+                'path' => $path
+            ]);
+            
             // Save to storage
-            Storage::put($path, $encoded);
+            $saved = Storage::put($path, $encoded);
+            
+            \Log::info('Storage put result', [
+                'saved' => $saved,
+                'path' => $path,
+                'exists_after' => Storage::exists($path)
+            ]);
 
             // Verify file was saved
             if (!Storage::exists($path)) {
