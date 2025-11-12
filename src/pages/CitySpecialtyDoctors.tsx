@@ -23,6 +23,7 @@ interface Doctor {
   opis?: string;
   radno_vrijeme?: any;
   slug: string;
+  slika_profila?: string;
 }
 
 const cityNames: Record<string, string> = {
@@ -262,6 +263,7 @@ export default function CitySpecialtyDoctors() {
                     key={doctor.id}
                     doctor={{
                       id: doctor.id.toString(),
+                      slug: doctor.slug,
                       name: `${doctor.ime} ${doctor.prezime}`,
                       specialty: doctor.specijalnost,
                       location: doctor.grad,
@@ -270,7 +272,7 @@ export default function CitySpecialtyDoctors() {
                       acceptsOnline: doctor.prihvata_online || false,
                       phone: doctor.telefon,
                       nextAvailable: 'Provjerite dostupnost',
-                      image: ''
+                      image: doctor.slika_profila || ''
                     }}
                   />
                 ))}

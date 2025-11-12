@@ -33,6 +33,7 @@ interface Doctor {
   prihvata_online?: boolean;
   opis?: string;
   slug: string;
+  slika_profila?: string;
 }
 
 const specialtyData: Record<string, {
@@ -429,6 +430,7 @@ export default function SpecialtyLanding() {
                     key={doctor.id}
                     doctor={{
                       id: doctor.id.toString(),
+                      slug: doctor.slug,
                       name: `${doctor.ime} ${doctor.prezime}`,
                       specialty: doctor.specijalnost,
                       location: doctor.grad,
@@ -437,7 +439,7 @@ export default function SpecialtyLanding() {
                       acceptsOnline: doctor.prihvata_online || false,
                       phone: doctor.telefon,
                       nextAvailable: 'Provjerite dostupnost',
-                      image: ''
+                      image: doctor.slika_profila || ''
                     }}
                   />
                 ))}
