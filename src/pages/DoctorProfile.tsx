@@ -235,7 +235,7 @@ export default function DoctorProfile() {
                       </CardTitle>
                       <p className="text-lg text-muted-foreground mb-2">{doctor.specijalnost}</p>
                       <div className="flex items-center gap-4">
-                        {recenzije.length > 0 && (
+                        {recenzije.length > 0 ? (
                           <div className="flex items-center gap-1">
                             <Star className="w-5 h-5 fill-medical-warning text-medical-warning" />
                             <span className="font-semibold">
@@ -245,6 +245,10 @@ export default function DoctorProfile() {
                               ({recenzije.length} {recenzije.length === 1 ? 'ocjena' : 'ocjena'})
                             </span>
                           </div>
+                        ) : (
+                          <span className="text-sm text-muted-foreground">
+                            Nema recenzija
+                          </span>
                         )}
                         <Badge variant={doctor.prihvata_online ? "default" : "outline"}>
                           {doctor.prihvata_online ? "Online rezervacije" : "Samo telefon"}

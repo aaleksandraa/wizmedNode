@@ -56,11 +56,15 @@ export function DoctorCard({ doctor }: DoctorCardProps) {
           </div>
           
           <div className="flex items-center gap-4 mb-3 text-sm text-muted-foreground">
-            <div className="flex items-center gap-1">
-              <Star className="w-4 h-4 fill-medical-warning text-medical-warning" />
-              <span>{doctor.rating}</span>
-              <span>({doctor.reviewCount} ocjena)</span>
-            </div>
+            {doctor.reviewCount > 0 ? (
+              <div className="flex items-center gap-1">
+                <Star className="w-4 h-4 fill-medical-warning text-medical-warning" />
+                <span>{doctor.rating}</span>
+                <span>({doctor.reviewCount} ocjena)</span>
+              </div>
+            ) : (
+              <span className="text-xs">Nema recenzija</span>
+            )}
             <div className="flex items-center gap-1">
               <MapPin className="w-4 h-4" />
               <span>{doctor.location}</span>
