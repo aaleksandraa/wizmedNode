@@ -234,9 +234,17 @@ export default function ClinicProfile() {
                   {doctors.map(doctor => (
                     <Card key={doctor.id} className="p-4">
                       <div className="flex gap-4">
-                        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
-                          {doctor.ime[0]}{doctor.prezime[0]}
-                        </div>
+                        {doctor.slika_profila ? (
+                          <img 
+                            src={doctor.slika_profila} 
+                            alt={`Dr. ${doctor.ime} ${doctor.prezime}`}
+                            className="w-16 h-16 rounded-full object-cover border-2 border-primary"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">
+                            {doctor.ime[0]}{doctor.prezime[0]}
+                          </div>
+                        )}
                         <div className="flex-1">
                           <h4 className="font-semibold">Dr. {doctor.ime} {doctor.prezime}</h4>
                           <p className="text-sm text-muted-foreground">{doctor.specijalnost}</p>
