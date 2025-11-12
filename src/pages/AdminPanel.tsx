@@ -1724,6 +1724,7 @@ export default function AdminPanel() {
             </Card>
           </TabsContent>
         </Tabs>
+        </div>
       </div>
     </>
   );
