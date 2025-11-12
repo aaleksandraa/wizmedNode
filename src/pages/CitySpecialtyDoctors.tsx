@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { doctorsAPI } from '@/services/api';
+import { doctorsAPI, specialtiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { DoctorCard } from '@/components/DoctorCard';
 import { Breadcrumb } from '@/components/Breadcrumb';
@@ -69,35 +69,60 @@ export default function CitySpecialtyDoctors() {
 
   const fetchDoctors = async () => {
     try {
-      const params: any = {};
-      
-      if (cityName) {
-        params.grad = cityName;
+      let doctorsData: Doctor[] = [];
+
+      if (specijalnost && !grad) {
+        const specialtyResponse = await specialtiesAPI.getBySlug(specijalnost);
+        const specialtyData = specialtyResponse.data;
+        
+        if (specialtyData && specialtyData.doktori) {
+          doctorsData = specialtyData.doktori.map((doctor: any) => ({
+            id: doctor.id,
+            ime: doctor.ime,
+            prezime: doctor.prezime,
+            specijalnost: doctor.specijalnost,
+            grad: doctor.grad,
+            lokacija: doctor.lokacija,
+            telefon: doctor.telefon,
+            email: doctor.email,
+            ocjena: doctor.ocjena || 0,
+            broj_ocjena: doctor.broj_ocjena || 0,
+            prihvata_online: doctor.prihvata_online || false,
+            opis: doctor.opis,
+            radno_vrijeme: doctor.radno_vrijeme,
+            slug: doctor.slug
+          }));
+        }
+      } else {
+        const params: any = {};
+        
+        if (cityName) {
+          params.grad = cityName;
+        }
+        if (specialtyName) {
+          params.specijalnost = specialtyName;
+        }
+
+        const response = await doctorsAPI.getAll(params);
+        doctorsData = (response.data || []).map((doctor: any) => ({
+          id: doctor.id,
+          ime: doctor.ime,
+          prezime: doctor.prezime,
+          specijalnost: doctor.specijalnost,
+          grad: doctor.grad,
+          lokacija: doctor.lokacija,
+          telefon: doctor.telefon,
+          email: doctor.email,
+          ocjena: doctor.ocjena || 0,
+          broj_ocjena: doctor.broj_ocjena || 0,
+          prihvata_online: doctor.prihvata_online || false,
+          opis: doctor.opis,
+          radno_vrijeme: doctor.radno_vrijeme,
+          slug: doctor.slug
+        }));
       }
-      if (specialtyName) {
-        params.specijalnost = specialtyName;
-      }
 
-      const response = await doctorsAPI.getAll(params);
-
-      const doctorsData: Doctor[] = (response.data || []).map((doctor: any) => ({
-        id: doctor.id,
-        ime: doctor.ime,
-        prezime: doctor.prezime,
-        specijalnost: doctor.specijalnost,
-        grad: doctor.grad,
-        lokacija: doctor.lokacija,
-        telefon: doctor.telefon,
-        email: doctor.email,
-        ocjena: doctor.ocjena || 0,
-        broj_ocjena: doctor.broj_ocjena || 0,
-        prihvata_online: doctor.prihvata_online || false,
-        opis: doctor.opis,
-        radno_vrijeme: doctor.radno_vrijeme,
-        slug: doctor.slug
-      })).sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0));
-
-      setDoctors(doctorsData);
+      setDoctors(doctorsData.sort((a, b) => (b.ocjena || 0) - (a.ocjena || 0)));
     } catch (error) {
       console.error('Error fetching doctors:', error);
     } finally {
