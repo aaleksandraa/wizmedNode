@@ -134,7 +134,11 @@ export function DoctorsMapView({ doctors, className = '' }: DoctorsMapViewProps)
         const adjustedLat = lat + (Math.random() - 0.5) * offset;
         const adjustedLng = lng + (Math.random() - 0.5) * offset;
 
-        const color = doctor.rating >= 4.5 ? '#10b981' : doctor.rating >= 4 ? '#3b82f6' : '#8b5cf6';
+        // Ensure rating is a number
+        const rating = Number(doctor.rating) || 0;
+        const reviewCount = Number(doctor.reviewCount) || 0;
+        
+        const color = rating >= 4.5 ? '#10b981' : rating >= 4 ? '#3b82f6' : '#8b5cf6';
         const marker = L.marker([adjustedLat, adjustedLng], {
           icon: createCustomIcon(color),
         }).addTo(mapRef.current!);
@@ -149,8 +153,8 @@ export function DoctorsMapView({ doctors, className = '' }: DoctorsMapViewProps)
             </p>
             <div style="display: flex; align-items: center; gap: 4px; margin: 8px 0;">
               <span style="color: #f59e0b; font-size: 16px;">⭐</span>
-              <span style="font-weight: 600; color: #1f2937;">${(doctor.rating || 0).toFixed(1)}</span>
-              <span style="color: #9ca3af; font-size: 12px;">(${doctor.reviewCount || 0})</span>
+              <span style="font-weight: 600; color: #1f2937;">${rating.toFixed(1)}</span>
+              <span style="color: #9ca3af; font-size: 12px;">(${reviewCount})</span>
             </div>
             <p style="margin: 4px 0; color: #6b7280; font-size: 13px;">
               📍 ${city}
