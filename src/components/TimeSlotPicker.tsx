@@ -43,7 +43,7 @@ interface TimeSlotPickerProps {
   onTimeSelect: (time: string) => void;
 }
 
-const dayNames = ['nedelja', 'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota'];
+const dayNames = ['nedjelja', 'ponedjeljak', 'utorak', 'srijeda', 'četvrtak', 'petak', 'subota'];
 
 export function TimeSlotPicker({
   workingHours,
