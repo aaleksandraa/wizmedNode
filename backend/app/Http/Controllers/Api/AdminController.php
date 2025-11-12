@@ -73,7 +73,7 @@ class AdminController extends Controller
         
         $doktor->update($request->only([
             'ime', 'prezime', 'email', 'telefon', 'specijalnost', 'specijalnost_id',
-            'grad', 'lokacija', 'postanski_broj', 'mjesto', 'opstina', 'latitude', 'longitude', 
+            'grad', 'lokacija', 'postanski_broj', 'mjesto', 'opstina', 'latitude', 'longitude', 'google_maps_link',
             'slika_profila', 'klinika_id', 'opis', 'prihvata_online', 'slot_trajanje_minuti', 'radno_vrijeme'
         ]));
         
@@ -107,6 +107,7 @@ class AdminController extends Controller
             'website' => 'nullable|url',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
+            'google_maps_link' => 'nullable|url',
             'slike' => 'nullable|array',
             'radno_vrijeme' => 'nullable|array',
             'aktivan' => 'boolean',
@@ -147,6 +148,7 @@ class AdminController extends Controller
             'website' => 'nullable|url',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
+            'google_maps_link' => 'nullable|url',
             'slike' => 'nullable|array',
             'radno_vrijeme' => 'nullable|array',
             'aktivan' => 'sometimes|boolean',

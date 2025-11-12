@@ -19,6 +19,7 @@ interface Clinic {
   email?: string;
   contact_email?: string;
   website?: string;
+  google_maps_link?: string;
   slike: any;
   radno_vrijeme: any;
   aktivan: boolean;
@@ -308,6 +309,20 @@ export default function ClinicProfile() {
                       <p className="font-medium">Email</p>
                       <p className="text-muted-foreground">{clinic.contact_email}</p>
                     </div>
+                  </div>
+                )}
+
+                {clinic.google_maps_link && (
+                  <div className="flex items-center gap-3">
+                    <a 
+                      href={clinic.google_maps_link} 
+                      target="_blank" 
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-primary hover:underline"
+                    >
+                      <MapPin className="w-5 h-5" />
+                      Otvori navigaciju
+                    </a>
                   </div>
                 )}
 

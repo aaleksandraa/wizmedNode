@@ -27,6 +27,9 @@ interface DoctorProfile {
   email?: string;
   grad: string;
   lokacija: string;
+  latitude?: number;
+  longitude?: number;
+  google_maps_link?: string;
   opis?: string;
   slika_profila?: string;
   klinika_id?: number;
@@ -317,6 +320,9 @@ export default function DoctorDashboard() {
       telefon: profile.telefon,
       grad: profile.grad,
       lokacija: profile.lokacija,
+      latitude: profile.latitude,
+      longitude: profile.longitude,
+      google_maps_link: profile.google_maps_link,
       opis: profile.opis,
       klinika_id: profile.klinika_id || null,
       specialty_ids: selectedSpecialtyIds,
@@ -770,6 +776,41 @@ export default function DoctorDashboard() {
                         <option value="45">45 minuta</option>
                         <option value="60">60 minuta</option>
                       </select>
+                    </div>
+
+                    <div className="space-y-4">
+                      <div>
+                        <Label>Geografska širina (Latitude)</Label>
+                        <Input
+                          type="number"
+                          step="0.000001"
+                          value={profile.latitude || ''}
+                          onChange={(e) => setProfile({...profile, latitude: parseFloat(e.target.value) || undefined})}
+                          placeholder="npr. 43.8563"
+                        />
+                      </div>
+                      <div>
+                        <Label>Geografska dužina (Longitude)</Label>
+                        <Input
+                          type="number"
+                          step="0.000001"
+                          value={profile.longitude || ''}
+                          onChange={(e) => setProfile({...profile, longitude: parseFloat(e.target.value) || undefined})}
+                          placeholder="npr. 18.4131"
+                        />
+                      </div>
+                      <div>
+                        <Label>Google Maps Link</Label>
+                        <Input
+                          type="url"
+                          value={profile.google_maps_link || ''}
+                          onChange={(e) => setProfile({...profile, google_maps_link: e.target.value})}
+                          placeholder="https://maps.google.com/..."
+                        />
+                        <p className="text-xs text-muted-foreground mt-1">
+                          Link sa Google Maps koji će se koristiti za navigaciju do vaše lokacije
+                        </p>
+                      </div>
                     </div>
 
                     <div className="flex items-center space-x-2">

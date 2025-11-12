@@ -161,6 +161,91 @@ export function TimeSlotPicker({
   const minDate = new Date();
   minDate.setDate(minDate.getDate() + 1);
 
+  const isDateDisabled = (date: Date): boolean => {
+    if (date < minDate) return true;
+
+    const dayName = dayNames[date.getDay()];
+    const daySchedule = workingHours[dayName];
+    const isClosed = daySchedule?.closed === true || daySchedule?.radi === false;
+    if (!daySchedule || isClosed) return true;
+
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const isHoliday = holidays.some(holiday => {
+      const holidayStart = startOfDay(new Date(holiday.od));
+      const holidayEnd = endOfDay(new Date(holiday.do));
+      return isWithinInterval(date, { start: holidayStart, end: holidayEnd });
+    });
+
+    return isHoliday;
+  };
+
+  const getDayClassName = (date: Date): string => {
+    if (date < minDate) return '';
+    
+    const dayName = dayNames[date.getDay()];
+    const daySchedule = workingHours[dayName];
+    const isClosed = daySchedule?.closed === true || daySchedule?.radi === false;
+    
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const isHoliday = holidays.some(holiday => {
+      const holidayStart = startOfDay(new Date(holiday.od));
+      const holidayEnd = endOfDay(new Date(holiday.do));
+      return isWithinInterval(date, { start: holidayStart, end: holidayEnd });
+    });
+
+    if (!daySchedule || isClosed || isHoliday) {
+      return 'text-muted-foreground line-through';
+    }
+
+    const dayBookings = bookedSlots.filter(booking => {
+      const bookingDate = new Date(booking.datum_vrijeme);
+      return format(bookingDate, 'yyyy-MM-dd') === dateStr;
+    });
+
+    if (!daySchedule.open || !daySchedule.close) {
+      if (!daySchedule.od || !daySchedule.do) return 'text-green-600';
+    }
+
+    const startTimeStr = daySchedule.open || daySchedule.od;
+    const endTimeStr = daySchedule.close || daySchedule.do;
+    
+    if (!startTimeStr || !endTimeStr) return 'text-green-600';
+
+    const startTime = parse(startTimeStr, 'HH:mm', date);
+    const endTime = parse(endTimeStr, 'HH:mm', date);
+    let totalSlots = 0;
+    let currentSlot = startTime;
+
+    while (isBefore(currentSlot, endTime)) {
+      const slotEnd = addMinutes(currentSlot, slotDuration);
+      if (isAfter(slotEnd, endTime)) break;
+
+      const overlapWithBreak = breaks.some(breakItem => {
+        const breakStart = parse(breakItem.od, 'HH:mm', date);
+        const breakEnd = parse(breakItem.do, 'HH:mm', date);
+        return (
+          isWithinInterval(currentSlot, { start: breakStart, end: breakEnd }) ||
+          isWithinInterval(slotEnd, { start: breakStart, end: breakEnd }) ||
+          (isBefore(currentSlot, breakStart) && isAfter(slotEnd, breakEnd))
+        );
+      });
+
+      if (!overlapWithBreak) {
+        totalSlots++;
+      }
+
+      currentSlot = addMinutes(currentSlot, slotDuration);
+    }
+
+    const bookedCount = dayBookings.length;
+
+    if (bookedCount >= totalSlots) {
+      return 'text-red-600 font-semibold';
+    }
+
+    return 'text-green-600';
+  };
+
   return (
     <div className="space-y-4">
       <div>
@@ -187,9 +272,28 @@ export function TimeSlotPicker({
                 onTimeSelect('');
                 if (date) setOpen(false);
               }}
-              disabled={(date) => date < minDate}
+              disabled={isDateDisabled}
               initialFocus
               className={cn("p-3 pointer-events-auto")}
+              modifiers={{
+                available: (date) => {
+                  const className = getDayClassName(date);
+                  return className === 'text-green-600';
+                },
+                fullyBooked: (date) => {
+                  const className = getDayClassName(date);
+                  return className === 'text-red-600 font-semibold';
+                },
+                closed: (date) => {
+                  const className = getDayClassName(date);
+                  return className === 'text-muted-foreground line-through';
+                }
+              }}
+              modifiersClassNames={{
+                available: 'text-green-600',
+                fullyBooked: 'text-red-600 font-semibold',
+                closed: 'text-muted-foreground line-through'
+              }}
             />
           </PopoverContent>
         </Popover>

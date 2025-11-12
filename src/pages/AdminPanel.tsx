@@ -28,6 +28,7 @@ interface Doctor {
   lokacija: string;
   latitude?: number;
   longitude?: number;
+  google_maps_link?: string;
   radno_vrijeme?: any;
 }
 
@@ -45,6 +46,7 @@ interface Clinic {
   aktivan: boolean;
   latitude?: number;
   longitude?: number;
+  google_maps_link?: string;
 }
 
 interface Specialty {
@@ -99,6 +101,7 @@ export default function AdminPanel() {
     lokacija: '',
     latitude: '',
     longitude: '',
+    google_maps_link: '',
     slika_profila: '',
     radno_vrijeme: {
       ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -123,6 +126,7 @@ export default function AdminPanel() {
     website: '',
     latitude: '',
     longitude: '',
+    google_maps_link: '',
     slike: [] as string[],
     radno_vrijeme: {
       ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -274,6 +278,7 @@ export default function AdminPanel() {
         lokacija: doctorForm.lokacija,
         latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
         longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
+        google_maps_link: doctorForm.google_maps_link || null,
         slika_profila: doctorForm.slika_profila || null,
         radno_vrijeme: doctorForm.radno_vrijeme
       });
@@ -286,7 +291,7 @@ export default function AdminPanel() {
       setDoctorForm({
         ime: '', prezime: '', email: '', password: '', telefon: '', 
         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+        grad: '', lokacija: '', latitude: '', longitude: '', google_maps_link: '', slika_profila: '',
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -325,6 +330,7 @@ export default function AdminPanel() {
         lokacija: doctorForm.lokacija,
         latitude: doctorForm.latitude ? parseFloat(doctorForm.latitude) : null,
         longitude: doctorForm.longitude ? parseFloat(doctorForm.longitude) : null,
+        google_maps_link: doctorForm.google_maps_link || null,
         slika_profila: doctorForm.slika_profila || null,
         radno_vrijeme: doctorForm.radno_vrijeme
       });
@@ -338,7 +344,7 @@ export default function AdminPanel() {
       setDoctorForm({
         ime: '', prezime: '', email: '', password: '', telefon: '', 
         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+        grad: '', lokacija: '', latitude: '', longitude: '', google_maps_link: '', slika_profila: '',
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -394,6 +400,7 @@ export default function AdminPanel() {
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        google_maps_link: clinicForm.google_maps_link || null,
         slike: clinicForm.slike,
         radno_vrijeme: clinicForm.radno_vrijeme
       });
@@ -405,7 +412,7 @@ export default function AdminPanel() {
 
       setClinicForm({
         naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', contact_email: '', website: '',
-        latitude: '', longitude: '', slike: [],
+        latitude: '', longitude: '', google_maps_link: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -442,6 +449,7 @@ export default function AdminPanel() {
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        google_maps_link: clinicForm.google_maps_link || null,
         slike: clinicForm.slike,
         radno_vrijeme: clinicForm.radno_vrijeme
       };
@@ -460,7 +468,7 @@ export default function AdminPanel() {
       setEditingClinic(null);
       setClinicForm({
         naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', contact_email: '', website: '',
-        latitude: '', longitude: '', slike: [],
+        latitude: '', longitude: '', google_maps_link: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -548,6 +556,7 @@ export default function AdminPanel() {
       lokacija: doctor.lokacija,
       latitude: doctor.latitude?.toString() || '',
       longitude: doctor.longitude?.toString() || '',
+      google_maps_link: doctor.google_maps_link || '',
       slika_profila: doctor.slika_profila || '',
       radno_vrijeme: doctor.radno_vrijeme || {
         ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -575,6 +584,7 @@ export default function AdminPanel() {
       website: clinic.website || '',
       latitude: clinic.latitude?.toString() || '',
       longitude: clinic.longitude?.toString() || '',
+      google_maps_link: clinic.google_maps_link || '',
       slike: Array.isArray(clinic.slike) ? clinic.slike : [],
       radno_vrijeme: clinic.radno_vrijeme || {
         ponedeljak: { open: '08:00', close: '20:00', closed: false },
@@ -1028,6 +1038,17 @@ export default function AdminPanel() {
                 </div>
 
                 <div>
+                  <label className="text-sm font-medium mb-2 block">Google Maps Link</label>
+                  <Input
+                    type="url"
+                    placeholder="https://maps.google.com/..."
+                    value={doctorForm.google_maps_link}
+                    onChange={(e) => setDoctorForm({ ...doctorForm, google_maps_link: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Link za navigaciju do lokacije doktora</p>
+                </div>
+
+                <div>
                   <label className="text-sm font-medium mb-2 block">Profilna slika</label>
                   <Input
                     type="file"
@@ -1077,7 +1098,7 @@ export default function AdminPanel() {
                       setDoctorForm({
                         ime: '', prezime: '', email: '', password: '', telefon: '', 
                         specijalnost: '', specijalnost_id: '', klinika_id: '', opis: '',
-                        grad: '', lokacija: '', latitude: '', longitude: '', slika_profila: '',
+                        grad: '', lokacija: '', latitude: '', longitude: '', google_maps_link: '', slika_profila: '',
                         radno_vrijeme: {
                           ponedeljak: { open: '08:00', close: '20:00', closed: false },
                           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -1329,6 +1350,17 @@ export default function AdminPanel() {
                   </div>
                 </div>
 
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Google Maps Link</label>
+                  <Input
+                    type="url"
+                    placeholder="https://maps.google.com/..."
+                    value={clinicForm.google_maps_link}
+                    onChange={(e) => setClinicForm({ ...clinicForm, google_maps_link: e.target.value })}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">Link za navigaciju do lokacije klinike</p>
+                </div>
+
                 <div className="flex gap-2">
                   <Button type="submit" variant="medical">
                     {editingClinic ? 'Ažuriraj kliniku' : 'Kreiraj kliniku'}
@@ -1338,7 +1370,7 @@ export default function AdminPanel() {
       setEditingClinic(null);
       setClinicForm({
         naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
-        latitude: '', longitude: '',
+        latitude: '', longitude: '', google_maps_link: '',
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },

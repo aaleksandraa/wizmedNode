@@ -24,6 +24,7 @@ class Klinika extends Model
         'grad',
         'latitude',
         'longitude',
+        'google_maps_link',
         'telefon',
         'email',
         'contact_email',

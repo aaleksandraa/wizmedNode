@@ -27,6 +27,9 @@ interface Doctor {
   email?: string;
   grad: string;
   lokacija: string;
+  latitude?: number;
+  longitude?: number;
+  google_maps_link?: string;
   prihvata_online?: boolean;
   ocjena?: number;
   broj_ocjena?: number;
@@ -299,7 +302,7 @@ export default function DoctorProfile() {
               </CardHeader>
               <CardContent>
                 <div className="grid md:grid-cols-2 gap-6">
-                  <div className="space-y-4">
+                    <div className="space-y-4">
                     <h3 className="font-semibold text-lg">Kontakt informacije</h3>
                     <div className="space-y-3">
                       <div className="flex items-center gap-3">
@@ -314,6 +317,19 @@ export default function DoctorProfile() {
                         <Clock className="w-5 h-5 text-primary" />
                         <span>{formatWorkingHours(doctor.radno_vrijeme)}</span>
                       </div>
+                      {doctor.google_maps_link && (
+                        <div className="flex items-center gap-3">
+                          <a 
+                            href={doctor.google_maps_link} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="flex items-center gap-2 text-primary hover:underline"
+                          >
+                            <MapPin className="w-5 h-5" />
+                            Otvori navigaciju
+                          </a>
+                        </div>
+                      )}
                     </div>
                   </div>
                   <div className="space-y-4">

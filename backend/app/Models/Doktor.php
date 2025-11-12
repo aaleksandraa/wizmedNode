@@ -26,6 +26,7 @@ class Doktor extends Model
         'opstina',
         'latitude',
         'longitude',
+        'google_maps_link',
         'telefon',
         'email',
         'opis',

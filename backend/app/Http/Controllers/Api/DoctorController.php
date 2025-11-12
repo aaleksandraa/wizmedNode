@@ -198,6 +198,7 @@ class DoctorController extends Controller
             'opstina' => 'sometimes|string',
             'latitude' => 'sometimes|numeric',
             'longitude' => 'sometimes|numeric',
+            'google_maps_link' => 'sometimes|nullable|url',
             'slika_profila' => 'sometimes|string',
             'klinika_id' => 'sometimes|nullable|exists:klinike,id',
             'specialty_ids' => 'sometimes|array',
