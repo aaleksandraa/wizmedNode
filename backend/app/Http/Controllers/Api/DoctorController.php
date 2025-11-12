@@ -198,6 +198,7 @@ class DoctorController extends Controller
             'opstina' => 'sometimes|string',
             'latitude' => 'sometimes|numeric',
             'longitude' => 'sometimes|numeric',
+            'slika_profila' => 'sometimes|string',
             'prihvata_online' => 'sometimes|boolean',
             'slot_trajanje_minuti' => 'sometimes|integer|min:5|max:120',
         ]);

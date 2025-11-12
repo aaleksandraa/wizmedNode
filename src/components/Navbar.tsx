@@ -1,231 +1,113 @@
-import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { Button } from '@/components/ui/button';
-import { Avatar, AvatarFallback } from '@/components/ui/avatar';
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
-import { Heart, User, LogOut, Calendar, Menu, X } from 'lucide-react';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
+import { User, LogOut, LayoutDashboard, Stethoscope, Building2, Shield } from 'lucide-react';
 
 export function Navbar() {
   const { user, signOut } = useAuth();
-  const [userRole, setUserRole] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (user && !userRole) {
-      setUserRole(user.role || 'patient');
-    }
-  }, [user, userRole]);
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const navigate = useNavigate();
 
   const handleSignOut = async () => {
     await signOut();
-    setMobileMenuOpen(false);
+    navigate('/');
+  };
+
+  const getDashboardLink = () => {
+    if (!user) return '/dashboard';
+    if (user.role === 'admin') return '/admin';
+    if (user.role === 'doctor') return '/doctor-dashboard';
+    if (user.role === 'clinic') return '/clinic-dashboard';
+    return '/dashboard';
+  };
+
+  const getDashboardIcon = () => {
+    if (!user) return <LayoutDashboard className="w-4 h-4 mr-2" />;
+    if (user.role === 'admin') return <Shield className="w-4 h-4 mr-2" />;
+    if (user.role === 'doctor') return <Stethoscope className="w-4 h-4 mr-2" />;
+    if (user.role === 'clinic') return <Building2 className="w-4 h-4 mr-2" />;
+    return <LayoutDashboard className="w-4 h-4 mr-2" />;
+  };
+
+  const getDashboardLabel = () => {
+    if (!user) return 'Dashboard';
+    if (user.role === 'admin') return 'Admin Panel';
+    if (user.role === 'doctor') return 'Doktor Dashboard';
+    if (user.role === 'clinic') return 'Klinika Dashboard';
+    return 'Moj Dashboard';
   };
 
   return (
-    <nav className="sticky top-0 z-50 bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/60 border-b border-border shadow-soft">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between items-center h-16">
-          {/* Logo */}
-          <Link to="/" className="flex items-center space-x-2">
-            <Heart className="h-8 w-8 text-primary" />
-            <span className="text-xl font-bold text-foreground">MediBIH</span>
+    <nav className="border-b bg-white shadow-sm sticky top-0 z-50">
+      <div className="container mx-auto px-4 py-3">
+        <div className="flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2">
+            <div className="bg-primary text-white p-2 rounded-lg">
+              <Stethoscope className="w-6 h-6" />
+            </div>
+            <span className="text-xl font-bold text-primary">MediBIH</span>
           </Link>
 
-          {/* Desktop Navigation */}
-          <div className="hidden md:flex items-center space-x-6">
-            <Link 
-              to="/" 
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
-              Početna
-            </Link>
-            <Link 
-              to="/klinike" 
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
-              Klinike
-            </Link>
-            <Link 
-              to="/specijalnosti" 
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
-              Specijalnosti
-            </Link>
-            <Link 
-              to="/gradovi" 
-              className="text-foreground hover:text-primary transition-colors font-medium"
-            >
+          <div className="flex items-center gap-4">
+            <Link to="/gradovi" className="text-sm font-medium hover:text-primary transition-colors">
               Gradovi
             </Link>
-          </div>
+            <Link to="/specijalnosti" className="text-sm font-medium hover:text-primary transition-colors">
+              Specijalnosti
+            </Link>
+            <Link to="/klinike" className="text-sm font-medium hover:text-primary transition-colors">
+              Klinike
+            </Link>
 
-          {/* User Menu */}
-          <div className="hidden md:flex items-center space-x-4">
             {user ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" className="relative h-10 w-10 rounded-full">
-                    <Avatar className="h-10 w-10">
-                      <AvatarFallback className="bg-primary text-primary-foreground">
-                        {user.email?.charAt(0).toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
+                  <Button variant="outline" className="flex items-center gap-2">
+                    <User className="w-4 h-4" />
+                    <span>{user.name || user.email}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-56">
-                  {userRole === 'patient' && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/dashboard" className="flex items-center">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        <span>Moji termini</span>
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {userRole === 'doctor' && (
-                    <DropdownMenuItem asChild>
-                      <Link to="/doctor-dashboard" className="flex items-center">
-                        <Calendar className="mr-2 h-4 w-4" />
-                        <span>Dashboard</span>
-                      </Link>
-                    </DropdownMenuItem>
-                  )}
-                  {userRole === 'admin' && (
-                    <>
-                      <DropdownMenuItem asChild>
-                        <Link to="/dashboard" className="flex items-center">
-                          <Calendar className="mr-2 h-4 w-4" />
-                          <span>Dashboard</span>
-                        </Link>
-                      </DropdownMenuItem>
-                      <DropdownMenuItem asChild>
-                        <Link to="/admin" className="flex items-center">
-                          <User className="mr-2 h-4 w-4" />
-                          <span>Admin panel</span>
-                        </Link>
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                  <DropdownMenuItem onClick={handleSignOut}>
-                    <LogOut className="mr-2 h-4 w-4" />
-                    <span>Odjavi se</span>
+                  <DropdownMenuLabel>
+                    <div className="flex flex-col">
+                      <span className="font-medium">{user.name || 'Korisnik'}</span>
+                      <span className="text-xs text-muted-foreground">{user.email}</span>
+                      {user.role && (
+                        <span className="text-xs text-primary font-medium mt-1 capitalize">
+                          {user.role === 'admin' ? 'Administrator' : 
+                           user.role === 'doctor' ? 'Doktor' :
+                           user.role === 'clinic' ? 'Klinika' : 'Pacijent'}
+                        </span>
+                      )}
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={() => navigate(getDashboardLink())}>
+                    {getDashboardIcon()}
+                    {getDashboardLabel()}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem onClick={handleSignOut} className="text-red-600">
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Odjavi se
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link to="/auth">
-                <Button variant="medical">Prijavi se</Button>
-              </Link>
+              <Button onClick={() => navigate('/auth')} variant="medical">
+                Prijavi se
+              </Button>
             )}
-          </div>
-
-          {/* Mobile menu button */}
-          <div className="md:hidden">
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            >
-              {mobileMenuOpen ? (
-                <X className="h-6 w-6" />
-              ) : (
-                <Menu className="h-6 w-6" />
-              )}
-            </Button>
           </div>
         </div>
       </div>
-
-      {/* Mobile menu */}
-      {mobileMenuOpen && (
-        <div className="md:hidden border-t border-border bg-card">
-          <div className="px-2 pt-2 pb-3 space-y-1">
-            <Link
-              to="/"
-              className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Početna
-            </Link>
-            <Link
-              to="/klinike"
-              className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Klinike
-            </Link>
-            <Link
-              to="/specijalnosti"
-              className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Specijalnosti
-            </Link>
-            <Link
-              to="/gradovi"
-              className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              Gradovi
-            </Link>
-            
-            {user ? (
-              <div className="border-t border-border mt-3 pt-3">
-                {userRole === 'patient' && (
-                  <Link
-                    to="/dashboard"
-                    className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Moji termini
-                  </Link>
-                )}
-                {userRole === 'doctor' && (
-                  <Link
-                    to="/doctor-dashboard"
-                    className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Dashboard
-                  </Link>
-                )}
-                {userRole === 'admin' && (
-                  <>
-                    <Link
-                      to="/dashboard"
-                      className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Dashboard
-                    </Link>
-                    <Link
-                      to="/admin"
-                      className="block px-3 py-2 text-foreground hover:text-primary transition-colors"
-                      onClick={() => setMobileMenuOpen(false)}
-                    >
-                      Admin panel
-                    </Link>
-                  </>
-                )}
-                <button
-                  onClick={handleSignOut}
-                  className="block w-full text-left px-3 py-2 text-foreground hover:text-primary transition-colors"
-                >
-                  Odjavi se
-                </button>
-              </div>
-            ) : (
-              <div className="border-t border-border mt-3 pt-3 px-3">
-                <Link to="/auth" onClick={() => setMobileMenuOpen(false)}>
-                  <Button variant="medical" className="w-full">
-                    Prijavi se
-                  </Button>
-                </Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
     </nav>
   );
 }
