@@ -321,7 +321,7 @@ class AppointmentController extends Controller
         $appointments = Termin::where('doktor_id', $doktor->id)
             ->with(['user:id,ime,prezime,telefon', 'usluga'])
             ->orderBy('datum_vrijeme', 'asc')
-            ->paginate(20);
+            ->get();
 
         return response()->json($appointments);
     }

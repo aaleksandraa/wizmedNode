@@ -1058,7 +1058,11 @@ export default function DoctorDashboard() {
               </div>
 
               <Tabs defaultValue="upcoming" className="space-y-4">
-                <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
+                <TabsList className="grid w-full grid-cols-4 lg:w-[550px]">
+                  <TabsTrigger value="calendar" className="flex items-center gap-2">
+                    <Calendar className="h-4 w-4" />
+                    Kalendar
+                  </TabsTrigger>
                   <TabsTrigger value="upcoming" className="flex items-center gap-2">
                     <CalendarClock className="h-4 w-4" />
                     Predstoje ({upcomingAppointments.length})
@@ -1072,6 +1076,95 @@ export default function DoctorDashboard() {
                     Otkazani ({cancelledAppointments.length})
                   </TabsTrigger>
                 </TabsList>
+
+                <TabsContent value="calendar" className="space-y-4">
+                  <Card>
+                    <CardContent className="p-6">
+                      <div className="grid grid-cols-7 gap-2">
+                        {['Pon', 'Uto', 'Sri', 'Čet', 'Pet', 'Sub', 'Ned'].map(day => (
+                          <div key={day} className="text-center font-semibold text-sm text-muted-foreground p-2">
+                            {day}
+                          </div>
+                        ))}
+                        {Array.from({ length: 35 }, (_, i) => {
+                          const today = new Date();
+                          const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+                          const startOffset = (firstDay.getDay() + 6) % 7;
+                          const dayNum = i - startOffset + 1;
+                          const daysInMonth = new Date(today.getFullYear(), today.getMonth() + 1, 0).getDate();
+                          
+                          if (dayNum < 1 || dayNum > daysInMonth) {
+                            return <div key={i} className="p-2"></div>;
+                          }
+
+                          const currentDate = new Date(today.getFullYear(), today.getMonth(), dayNum);
+                          const dayAppointments = appointments.filter(apt => {
+                            const aptDate = new Date(apt.datum_vrijeme);
+                            return aptDate.getDate() === dayNum && 
+                                   aptDate.getMonth() === today.getMonth() && 
+                                   aptDate.getFullYear() === today.getFullYear() &&
+                                   apt.status !== 'otkazan';
+                          });
+
+                          return (
+                            <div 
+                              key={i} 
+                              className={`p-2 border rounded ${
+                                dayNum === today.getDate() ? 'bg-primary/10 border-primary' : 'border-border'
+                              } ${dayAppointments.length > 0 ? 'bg-secondary/20' : ''}`}
+                            >
+                              <div className="text-center text-sm font-medium">{dayNum}</div>
+                              {dayAppointments.length > 0 && (
+                                <div className="mt-1 text-xs text-center">
+                                  <Badge variant="secondary" className="text-xs px-1 py-0">
+                                    {dayAppointments.length}
+                                  </Badge>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <div className="space-y-4">
+                    <h3 className="text-lg font-semibold">Termini danas ({
+                      appointments.filter(apt => {
+                        const today = new Date();
+                        const aptDate = new Date(apt.datum_vrijeme);
+                        return aptDate.toDateString() === today.toDateString() && apt.status !== 'otkazan';
+                      }).length
+                    })</h3>
+                    {appointments.filter(apt => {
+                      const today = new Date();
+                      const aptDate = new Date(apt.datum_vrijeme);
+                      return aptDate.toDateString() === today.toDateString() && apt.status !== 'otkazan';
+                    }).map(appointment => (
+                      <Card key={appointment.id}>
+                        <CardContent className="p-4">
+                          <div className="flex justify-between items-start">
+                            <div className="space-y-1">
+                              <div className="flex items-center gap-2">
+                                <h3 className="font-semibold">
+                                  {appointment.user.ime} {appointment.user.prezime}
+                                </h3>
+                                <Badge variant={appointment.status === 'potvrdjen' ? 'default' : 'secondary'}>
+                                  {appointment.status}
+                                </Badge>
+                              </div>
+                              <p className="text-sm text-muted-foreground">
+                                <Clock className="w-3 h-3 inline mr-1" />
+                                {format(new Date(appointment.datum_vrijeme), 'HH:mm')}
+                              </p>
+                              <p className="text-sm">{appointment.razlog}</p>
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                </TabsContent>
 
                 <TabsContent value="upcoming" className="space-y-4">
                   {upcomingAppointments.length === 0 ? (
