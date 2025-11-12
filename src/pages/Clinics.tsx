@@ -1,10 +1,12 @@
 import { useState, useEffect } from 'react';
-import { clinicsAPI } from '@/services/api';
+import { clinicsAPI, specialtiesAPI } from '@/services/api';
 import { Navbar } from '@/components/Navbar';
 import { ClinicCard } from '@/components/ClinicCard';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Building2, Search } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
+import { Building2, Search, MapPin, Navigation } from 'lucide-react';
 
 interface Clinic {
   id: number;
@@ -18,6 +20,9 @@ interface Clinic {
   slike: any[];
   radno_vrijeme: any;
   doktori?: any[];
+  latitude?: number;
+  longitude?: number;
+  slug?: string;
 }
 
 export default function Clinics() {
@@ -26,6 +31,10 @@ export default function Clinics() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCity, setSelectedCity] = useState<string>('');
+  const [selectedSpecialty, setSelectedSpecialty] = useState<string>('');
+  const [specialties, setSpecialties] = useState<any[]>([]);
+  const [userLocation, setUserLocation] = useState<{lat: number; lng: number} | null>(null);
+  const [viewMode, setViewMode] = useState<'list' | 'map'>('list');
 
   useEffect(() => {
     fetchClinics();
