@@ -133,7 +133,7 @@ export function TimeSlotPicker({
       }
 
       // Check if slot is already booked
-      const isBooked = bookedSlots.some(booking => {
+      const isBooked = Array.isArray(bookedSlots) && bookedSlots.some(booking => {
         const bookingStart = new Date(booking.datum_vrijeme);
         const bookingEnd = addMinutes(bookingStart, booking.trajanje_minuti);
         const slotDateTime = new Date(date);
@@ -197,10 +197,10 @@ export function TimeSlotPicker({
       return 'text-muted-foreground line-through';
     }
 
-    const dayBookings = bookedSlots.filter(booking => {
+    const dayBookings = Array.isArray(bookedSlots) ? bookedSlots.filter(booking => {
       const bookingDate = new Date(booking.datum_vrijeme);
       return format(bookingDate, 'yyyy-MM-dd') === dateStr;
-    });
+    }) : [];
 
     if (!daySchedule.open || !daySchedule.close) {
       if (!daySchedule.od || !daySchedule.do) return 'text-green-600';
