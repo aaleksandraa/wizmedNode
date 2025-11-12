@@ -349,7 +349,6 @@ export default function Dashboard() {
           onSuccess={fetchAppointments}
         />
       )}
-        </div>
       </div>
     </>
   );
