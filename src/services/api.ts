@@ -114,9 +114,14 @@ export const specialtiesAPI = {
 
 // Upload API
 export const uploadAPI = {
-  uploadImage: (formData: FormData) => api.post('/upload/image', formData, {
-    headers: { 'Content-Type': 'multipart/form-data' },
-  }),
+  uploadImage: (file: File, folder: string) => {
+    const formData = new FormData();
+    formData.append('image', file);
+    formData.append('folder', folder);
+    return api.post('/upload/image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+    });
+  },
   deleteImage: (path: string) => api.delete('/upload/image', { data: { path } }),
 };
 
