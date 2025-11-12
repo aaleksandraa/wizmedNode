@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import { doctorsAPI, appointmentsAPI, servicesAPI } from '@/services/api';
+import { doctorsAPI, appointmentsAPI, servicesAPI, uploadAPI } from '@/services/api';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,9 +11,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/hooks/use-toast';
-import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save } from 'lucide-react';
+import { Calendar, Settings, Clock, DollarSign, Building, Image, Plus, Edit, Trash2, Save, Upload } from 'lucide-react';
 import { format } from 'date-fns';
 import { AddAppointmentForm } from '@/components/AddAppointmentForm';
+import { Navbar } from '@/components/Navbar';
 
 interface DoctorProfile {
   id: number;
@@ -25,6 +26,7 @@ interface DoctorProfile {
   grad: string;
   lokacija: string;
   opis?: string;
+  slika_profila?: string;
   klinika_naziv?: string;
   klinika_adresa?: string;
   radno_vrijeme?: any;
@@ -69,6 +71,8 @@ export default function DoctorDashboard() {
   const [showAddService, setShowAddService] = useState(false);
   const [showAddAppointment, setShowAddAppointment] = useState(false);
   const [editingProfile, setEditingProfile] = useState(false);
+  const [uploadingImage, setUploadingImage] = useState(false);
+  const [profileImagePreview, setProfileImagePreview] = useState<string | null>(null);
 
   const [newService, setNewService] = useState({
     naziv: '',
@@ -234,6 +238,67 @@ export default function DoctorDashboard() {
     }
   };
 
+  const handleProfileImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: "Greška",
+        description: "Molimo izaberite sliku",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: "Greška",
+        description: "Slika ne može biti veća od 5MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    try {
+      setUploadingImage(true);
+      
+      // Create preview
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setProfileImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+
+      // Upload image
+      const response = await uploadAPI.uploadImage(file, 'doctors');
+      
+      // Update profile with new image URL
+      await doctorsAPI.updateProfile({
+        slika_profila: response.data.url
+      });
+
+      toast({
+        title: "Uspjeh",
+        description: "Profilna slika je uspješno ažurirana"
+      });
+
+      fetchDoctorProfile();
+    } catch (error: any) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: "Greška",
+        description: error.response?.data?.message || "Nije moguće uploadovati sliku",
+        variant: "destructive"
+      });
+      setProfileImagePreview(null);
+    } finally {
+      setUploadingImage(false);
+    }
+  };
+
   const addBreak = () => {
     setBreaks([...breaks, { od: '12:00', do: '13:00' }]);
   };
@@ -392,14 +457,16 @@ export default function DoctorDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-background py-8 px-4">
-      <div className="max-w-6xl mx-auto">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold mb-2">Dashboard za doktore</h1>
-          <p className="text-muted-foreground">
-            Dobro došli, Dr. {profile.ime} {profile.prezime}
-          </p>
-        </div>
+    <>
+      <Navbar />
+      <div className="min-h-screen bg-background py-8 px-4">
+        <div className="max-w-6xl mx-auto">
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold mb-2">Dashboard za doktore</h1>
+            <p className="text-muted-foreground">
+              Dobro došli, Dr. {profile.ime} {profile.prezime}
+            </p>
+          </div>
 
         <Tabs defaultValue="profile" className="space-y-6">
           <TabsList className="grid w-full grid-cols-2 md:grid-cols-4">
@@ -428,6 +495,55 @@ export default function DoctorDashboard() {
               <CardContent className="space-y-4">
                 {editingProfile ? (
                   <>
+                    {/* Profile Image Upload */}
+                    <div className="flex items-center gap-6 p-4 bg-muted/50 rounded-lg">
+                      <div className="relative">
+                        {profileImagePreview || profile.slika_profila ? (
+                          <img 
+                            src={profileImagePreview || profile.slika_profila} 
+                            alt="Profile"
+                            className="w-24 h-24 rounded-full object-cover border-4 border-primary"
+                          />
+                        ) : (
+                          <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-2xl border-4 border-primary">
+                            {profile.ime?.[0]}{profile.prezime?.[0]}
+                          </div>
+                        )}
+                        {uploadingImage && (
+                          <div className="absolute inset-0 bg-black/50 rounded-full flex items-center justify-center">
+                            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-white"></div>
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex-1">
+                        <Label htmlFor="profile-image" className="text-sm font-medium mb-2 block">
+                          Profilna slika
+                        </Label>
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={uploadingImage}
+                            onClick={() => document.getElementById('profile-image')?.click()}
+                          >
+                            <Upload className="w-4 h-4 mr-2" />
+                            {uploadingImage ? 'Uploadovanje...' : 'Izaberi sliku'}
+                          </Button>
+                          <input
+                            id="profile-image"
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={handleProfileImageUpload}
+                            disabled={uploadingImage}
+                          />
+                        </div>
+                        <p className="text-xs text-muted-foreground mt-2">
+                          Maksimalna veličina: 5MB. Podržani formati: JPG, PNG, WebP
+                        </p>
+                      </div>
+                    </div>
+
                     <div className="grid grid-cols-2 gap-4">
                       <div>
                         <Label>Ime</Label>
@@ -529,14 +645,33 @@ export default function DoctorDashboard() {
                   </>
                 ) : (
                   <div className="space-y-4">
+                    {/* Profile Image Display */}
+                    <div className="flex items-center gap-4 p-4 bg-muted/50 rounded-lg">
+                      {profile.slika_profila ? (
+                        <img 
+                          src={profile.slika_profila} 
+                          alt={`Dr. ${profile.ime} ${profile.prezime}`}
+                          className="w-20 h-20 rounded-full object-cover border-4 border-primary"
+                        />
+                      ) : (
+                        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold text-xl border-4 border-primary">
+                          {profile.ime?.[0]}{profile.prezime?.[0]}
+                        </div>
+                      )}
+                      <div>
+                        <p className="font-semibold text-lg">Dr. {profile.ime} {profile.prezime}</p>
+                        <p className="text-sm text-muted-foreground">{profile.specijalnost}</p>
+                      </div>
+                    </div>
+                    
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <Label className="text-sm text-muted-foreground">Ime i prezime</Label>
-                        <p className="font-medium">{profile.ime} {profile.prezime}</p>
+                        <Label className="text-sm text-muted-foreground">Grad</Label>
+                        <p className="font-medium">{profile.grad}</p>
                       </div>
                       <div>
-                        <Label className="text-sm text-muted-foreground">Specijalnost</Label>
-                        <p className="font-medium">{profile.specijalnost}</p>
+                        <Label className="text-sm text-muted-foreground">Lokacija</Label>
+                        <p className="font-medium">{profile.lokacija}</p>
                       </div>
                     </div>
                     <div className="grid grid-cols-2 gap-4">
@@ -1139,7 +1274,8 @@ export default function DoctorDashboard() {
             </div>
           </TabsContent>
         </Tabs>
+        </div>
       </div>
-    </div>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import { format, isPast, isFuture } from 'date-fns';
 import { Link } from 'react-router-dom';
 import { TimeSlotPicker } from '@/components/TimeSlotPicker';
 import { RateAppointmentDialog } from '@/components/RateAppointmentDialog';
+import { Navbar } from '@/components/Navbar';
 
 interface Appointment {
   id: number;
@@ -206,13 +207,15 @@ export default function Dashboard() {
   }
 
   return (
-    <div className="container mx-auto p-6 max-w-7xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground mb-2">
-          Dobrodošli, {user?.ime || user?.name || 'Korisniče'}!
-        </h1>
-        <p className="text-muted-foreground">Ovdje možete pregledati i upravljati svojim terminima</p>
-      </div>
+    <>
+      <Navbar />
+      <div className="container mx-auto p-6 max-w-7xl">
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-foreground mb-2">
+            Dobrodošli, {user?.ime || user?.name || 'Korisniče'}!
+          </h1>
+          <p className="text-muted-foreground">Ovdje možete pregledati i upravljati svojim terminima</p>
+        </div>
 
       <Tabs defaultValue="upcoming" className="space-y-6">
         <TabsList className="grid w-full grid-cols-3 lg:w-[400px]">
@@ -458,6 +461,11 @@ function getStatusVariant(status: string) {
     case 'otkazan': return 'destructive';
     default: return 'default';
   }
+}
+
+      </div>
+    </>
+  );
 }
 
 function getStatusText(status: string) {
