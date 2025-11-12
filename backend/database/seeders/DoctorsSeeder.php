@@ -14,6 +14,7 @@ class DoctorsSeeder extends Seeder
             [
                 'ime' => 'Amir',
                 'prezime' => 'Hodžić',
+                'slug' => 'amir-hodzic',
                 'email' => 'amir.hodzic@example.com',
                 'telefon' => '+387 61 123 456',
                 'specijalnost' => 'Kardiologija',
@@ -29,6 +30,7 @@ class DoctorsSeeder extends Seeder
             [
                 'ime' => 'Amina',
                 'prezime' => 'Softić',
+                'slug' => 'amina-softic',
                 'email' => 'amina.softic@example.com',
                 'telefon' => '+387 61 234 567',
                 'specijalnost' => 'Pedijatrija',
@@ -44,6 +46,7 @@ class DoctorsSeeder extends Seeder
             [
                 'ime' => 'Emir',
                 'prezime' => 'Džeko',
+                'slug' => 'emir-dzeko',
                 'email' => 'emir.dzeko@example.com',
                 'telefon' => '+387 61 345 678',
                 'specijalnost' => 'Stomatologija',
@@ -59,6 +62,7 @@ class DoctorsSeeder extends Seeder
             [
                 'ime' => 'Selma',
                 'prezime' => 'Softić',
+                'slug' => 'selma-softic',
                 'email' => 'selma.softic@example.com',
                 'telefon' => '+387 61 456 789',
                 'specijalnost' => 'Ginekologija',
