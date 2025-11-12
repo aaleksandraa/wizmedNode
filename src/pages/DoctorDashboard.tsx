@@ -289,8 +289,6 @@ export default function DoctorDashboard() {
       odmori: holidays
     };
 
-    console.log('Sending working hours:', transformedWorkingHours);
-
     try {
       await doctorsAPI.updateProfile(updateData);
       
