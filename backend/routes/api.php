@@ -70,6 +70,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::delete('/services/{id}', [ServiceController::class, 'destroy']);
     });
     
+    // Clinic Dashboard (clinic staff only)
+    Route::middleware('role:clinic')->prefix('clinic')->group(function () {
+        Route::get('/profile', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'getProfile']);
+        Route::put('/profile', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'updateProfile']);
+        Route::get('/appointments', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'getAppointments']);
+        Route::get('/doctors', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'getDoctors']);
+        Route::put('/appointments/{id}/status', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'updateAppointmentStatus']);
+        Route::get('/statistics', [\App\Http\Controllers\Api\ClinicDashboardController::class, 'getStatistics']);
+    });
+    
     // Appointments
     Route::get('/appointments/my', [AppointmentController::class, 'myAppointments']);
     Route::post('/appointments', [AppointmentController::class, 'store']);

@@ -75,7 +75,9 @@ export function TimeSlotPicker({
     const dayName = dayNames[date.getDay()];
     const daySchedule = workingHours[dayName];
 
-    if (!daySchedule || !daySchedule.radi) {
+    // Check if day is closed (support both 'closed' and 'radi' formats)
+    const isClosed = daySchedule?.closed === true || daySchedule?.radi === false;
+    if (!daySchedule || isClosed) {
       setAvailableSlots([]);
       return;
     }
@@ -93,10 +95,18 @@ export function TimeSlotPicker({
       return;
     }
 
-    // Generate all possible slots
+    // Generate all possible slots (support both 'open/close' and 'od/do' formats)
     const slots: string[] = [];
-    const startTime = parse(daySchedule.od, 'HH:mm', date);
-    const endTime = parse(daySchedule.do, 'HH:mm', date);
+    const startTimeStr = daySchedule.open || daySchedule.od;
+    const endTimeStr = daySchedule.close || daySchedule.do;
+    
+    if (!startTimeStr || !endTimeStr) {
+      setAvailableSlots([]);
+      return;
+    }
+    
+    const startTime = parse(startTimeStr, 'HH:mm', date);
+    const endTime = parse(endTimeStr, 'HH:mm', date);
 
     let currentSlot = startTime;
     while (isBefore(currentSlot, endTime)) {

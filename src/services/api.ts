@@ -120,6 +120,16 @@ export const uploadAPI = {
   deleteImage: (path: string) => api.delete('/upload/image', { data: { path } }),
 };
 
+// Clinic Dashboard API
+export const clinicAPI = {
+  getProfile: () => api.get('/clinic/profile'),
+  updateProfile: (data: any) => api.put('/clinic/profile', data),
+  getAppointments: (params?: any) => api.get('/clinic/appointments', { params }),
+  getDoctors: () => api.get('/clinic/doctors'),
+  updateAppointmentStatus: (id: number, status: string) => api.put(`/clinic/appointments/${id}/status`, { status }),
+  getStatistics: () => api.get('/clinic/statistics'),
+};
+
 // Admin API
 export const adminAPI = {
   // Users
