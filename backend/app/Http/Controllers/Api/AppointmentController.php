@@ -72,7 +72,7 @@ class AppointmentController extends Controller
 
             // Check if slot is available (check for overlapping appointments)
             $overlappingAppointment = Termin::where('doktor_id', $validated['doktor_id'])
-                ->whereIn('status', ['zakazan', 'potvrden'])
+                ->whereIn('status', ['zakazan', 'potvrdjen'])
                 ->where(function($query) use ($validated, $appointmentStart, $appointmentEnd) {
                     // Check if new appointment overlaps with existing ones
                     $query->where(function($q) use ($validated, $appointmentStart, $appointmentEnd) {
@@ -156,7 +156,7 @@ class AppointmentController extends Controller
 
             // Check if slot is available (check for overlapping appointments)
             $overlappingAppointment = Termin::where('doktor_id', $validated['doktor_id'])
-                ->whereIn('status', ['zakazan', 'potvrden'])
+                ->whereIn('status', ['zakazan', 'potvrdjen'])
                 ->where(function($query) use ($validated) {
                     // Check if new appointment overlaps with existing ones
                     $query->where(function($q) use ($validated) {
@@ -240,7 +240,7 @@ class AppointmentController extends Controller
             // Check if new time slot is available (check for overlapping appointments)
             $overlappingAppointment = Termin::where('doktor_id', $appointment->doktor_id)
                 ->where('id', '!=', $id)
-                ->whereIn('status', ['zakazan', 'potvrden'])
+                ->whereIn('status', ['zakazan', 'potvrdjen'])
                 ->where(function($query) use ($validated, $appointment) {
                     // Check if new appointment overlaps with existing ones
                     $query->where(function($q) use ($validated) {

@@ -204,9 +204,11 @@ class DoctorController extends Controller
             'specialty_ids.*' => 'exists:specijalnosti,id',
             'prihvata_online' => 'sometimes|boolean',
             'slot_trajanje_minuti' => 'sometimes|integer|min:5|max:120',
+            'radno_vrijeme' => 'sometimes|array',
+            'pauze' => 'sometimes|array',
+            'odmori' => 'sometimes|array',
         ]);
 
-        // Remove specialty_ids from update data as it needs sync
         $specialtyIds = $validated['specialty_ids'] ?? null;
         unset($validated['specialty_ids']);
 

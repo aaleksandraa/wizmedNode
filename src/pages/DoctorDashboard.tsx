@@ -79,6 +79,7 @@ export default function DoctorDashboard() {
   const [clinics, setClinics] = useState<Array<{id: number; naziv: string; adresa: string}>>([]);
   const [specialties, setSpecialties] = useState<Array<{id: number; naziv: string}>>([]);
   const [selectedSpecialtyIds, setSelectedSpecialtyIds] = useState<number[]>([]);
+  const [selectedDay, setSelectedDay] = useState<Date | null>(null);
 
   const [newService, setNewService] = useState({
     naziv: '',
@@ -1129,9 +1130,10 @@ export default function DoctorDashboard() {
                           return (
                             <div 
                               key={i} 
-                              className={`p-2 border rounded ${
+                              className={`p-2 border rounded cursor-pointer hover:bg-accent transition ${
                                 dayNum === today.getDate() ? 'bg-primary/10 border-primary' : 'border-border'
                               } ${dayAppointments.length > 0 ? 'bg-secondary/20' : ''}`}
+                              onClick={() => setSelectedDay(currentDate)}
                             >
                               <div className="text-center text-sm font-medium">{dayNum}</div>
                               {dayAppointments.length > 0 && (
@@ -1148,42 +1150,112 @@ export default function DoctorDashboard() {
                     </CardContent>
                   </Card>
 
-                  <div className="space-y-4">
-                    <h3 className="text-lg font-semibold">Termini danas ({
-                      appointments.filter(apt => {
+                  {selectedDay ? (
+                    <div className="space-y-4">
+                      <div className="flex items-center justify-between">
+                        <h3 className="text-lg font-semibold">
+                          Termini za {format(selectedDay, 'dd.MM.yyyy')} ({
+                            appointments.filter(apt => {
+                              const aptDate = new Date(apt.datum_vrijeme);
+                              return aptDate.toDateString() === selectedDay.toDateString() && apt.status !== 'otkazan';
+                            }).length
+                          })
+                        </h3>
+                        <Button variant="outline" size="sm" onClick={() => setSelectedDay(null)}>
+                          Zatvori
+                        </Button>
+                      </div>
+                      {appointments.filter(apt => {
+                        const aptDate = new Date(apt.datum_vrijeme);
+                        return aptDate.toDateString() === selectedDay.toDateString() && apt.status !== 'otkazan';
+                      }).sort((a, b) => new Date(a.datum_vrijeme).getTime() - new Date(b.datum_vrijeme).getTime()).map(appointment => (
+                        <Card key={appointment.id}>
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-semibold">
+                                    {appointment.user.ime} {appointment.user.prezime}
+                                  </h3>
+                                  {!appointment.user_id && <Badge variant="outline">Gost</Badge>}
+                                  <Badge variant={appointment.status === 'potvrdjen' ? 'default' : 'secondary'}>
+                                    {appointment.status}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                  <Clock className="w-3 h-3 inline mr-1" />
+                                  {format(new Date(appointment.datum_vrijeme), 'HH:mm')}
+                                </p>
+                                <p className="text-sm"><strong>Razlog:</strong> {appointment.razlog}</p>
+                                {appointment.napomene && (
+                                  <p className="text-sm"><strong>Napomene:</strong> {appointment.napomene}</p>
+                                )}
+                              </div>
+                              <div className="flex gap-2">
+                                {appointment.status !== 'potvrdjen' && appointment.status !== 'zavrshen' && (
+                                  <Button size="sm" variant="outline" onClick={() => updateAppointmentStatus(appointment.id, 'potvrdjen')}>
+                                    Potvrdi
+                                  </Button>
+                                )}
+                                {appointment.status !== 'zavrshen' && (
+                                  <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
+                                    Završi
+                                  </Button>
+                                )}
+                              </div>
+                            </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                      {appointments.filter(apt => {
+                        const aptDate = new Date(apt.datum_vrijeme);
+                        return aptDate.toDateString() === selectedDay.toDateString() && apt.status !== 'otkazan';
+                      }).length === 0 && (
+                        <Card>
+                          <CardContent className="p-6 text-center">
+                            <p className="text-muted-foreground">Nema termina za ovaj dan</p>
+                          </CardContent>
+                        </Card>
+                      )}
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <h3 className="text-lg font-semibold">Termini danas ({
+                        appointments.filter(apt => {
+                          const today = new Date();
+                          const aptDate = new Date(apt.datum_vrijeme);
+                          return aptDate.toDateString() === today.toDateString() && apt.status !== 'otkazan';
+                        }).length
+                      })</h3>
+                      {appointments.filter(apt => {
                         const today = new Date();
                         const aptDate = new Date(apt.datum_vrijeme);
                         return aptDate.toDateString() === today.toDateString() && apt.status !== 'otkazan';
-                      }).length
-                    })</h3>
-                    {appointments.filter(apt => {
-                      const today = new Date();
-                      const aptDate = new Date(apt.datum_vrijeme);
-                      return aptDate.toDateString() === today.toDateString() && apt.status !== 'otkazan';
-                    }).map(appointment => (
-                      <Card key={appointment.id}>
-                        <CardContent className="p-4">
-                          <div className="flex justify-between items-start">
-                            <div className="space-y-1">
-                              <div className="flex items-center gap-2">
-                                <h3 className="font-semibold">
-                                  {appointment.user.ime} {appointment.user.prezime}
-                                </h3>
-                                <Badge variant={appointment.status === 'potvrdjen' ? 'default' : 'secondary'}>
-                                  {appointment.status}
-                                </Badge>
+                      }).map(appointment => (
+                        <Card key={appointment.id}>
+                          <CardContent className="p-4">
+                            <div className="flex justify-between items-start">
+                              <div className="space-y-1">
+                                <div className="flex items-center gap-2">
+                                  <h3 className="font-semibold">
+                                    {appointment.user.ime} {appointment.user.prezime}
+                                  </h3>
+                                  <Badge variant={appointment.status === 'potvrdjen' ? 'default' : 'secondary'}>
+                                    {appointment.status}
+                                  </Badge>
+                                </div>
+                                <p className="text-sm text-muted-foreground">
+                                  <Clock className="w-3 h-3 inline mr-1" />
+                                  {format(new Date(appointment.datum_vrijeme), 'HH:mm')}
+                                </p>
+                                <p className="text-sm">{appointment.razlog}</p>
                               </div>
-                              <p className="text-sm text-muted-foreground">
-                                <Clock className="w-3 h-3 inline mr-1" />
-                                {format(new Date(appointment.datum_vrijeme), 'HH:mm')}
-                              </p>
-                              <p className="text-sm">{appointment.razlog}</p>
                             </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
-                  </div>
+                          </CardContent>
+                        </Card>
+                      ))}
+                    </div>
+                  )}
                 </TabsContent>
 
                 <TabsContent value="upcoming" className="space-y-4">
