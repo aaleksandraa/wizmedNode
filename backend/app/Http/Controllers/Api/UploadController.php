@@ -11,32 +11,60 @@ class UploadController extends Controller
 {
     public function uploadImage(Request $request)
     {
-        $request->validate([
-            'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
-            'folder' => 'required|in:doctors,clinics,cities',
-        ]);
+        try {
+            $request->validate([
+                'image' => 'required|image|mimes:jpeg,png,jpg,webp|max:5120',
+                'folder' => 'required|in:doctors,clinics,cities',
+            ]);
 
-        $folder = $request->folder;
-        $image = $request->file('image');
-        
-        // Generate unique filename
-        $filename = time() . '_' . uniqid() . '.webp';
-        $path = "public/{$folder}/{$filename}";
+            $folder = $request->folder;
+            $image = $request->file('image');
+            
+            // Generate unique filename
+            $filename = time() . '_' . uniqid() . '.webp';
+            $path = "public/{$folder}/{$filename}";
 
-        // Optimize and convert to webp
-        $img = Image::read($image);
-        $img->scale(width: 800);
-        $encoded = $img->toWebp(quality: 80);
-        
-        Storage::put($path, $encoded);
+            // Optimize and convert to webp
+            $img = Image::read($image);
+            $img->scale(width: 800);
+            $encoded = $img->toWebp(quality: 80);
+            
+            // Save to storage
+            Storage::put($path, $encoded);
 
-        $url = Storage::url($path);
+            // Verify file was saved
+            if (!Storage::exists($path)) {
+                return response()->json([
+                    'message' => 'Failed to save image',
+                    'error' => 'File not found after upload'
+                ], 500);
+            }
 
-        return response()->json([
-            'message' => 'Image uploaded successfully',
-            'url' => $url,
-            'path' => $path,
-        ]);
+            // Generate full URL
+            $url = asset(Storage::url($path));
+
+            \Log::info('Image uploaded successfully', [
+                'path' => $path,
+                'url' => $url,
+                'folder' => $folder
+            ]);
+
+            return response()->json([
+                'message' => 'Image uploaded successfully',
+                'url' => $url,
+                'path' => $path,
+            ]);
+        } catch (\Exception $e) {
+            \Log::error('Image upload failed', [
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString()
+            ]);
+
+            return response()->json([
+                'message' => 'Image upload failed',
+                'error' => $e->getMessage()
+            ], 500);
+        }
     }
 
     public function deleteImage(Request $request)

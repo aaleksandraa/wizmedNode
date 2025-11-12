@@ -229,12 +229,27 @@ export default function AdminPanel() {
   };
 
   const uploadImage = async (file: File, folder: 'doctors' | 'clinics' | 'cities') => {
-    const formData = new FormData();
-    formData.append('image', file);
-    formData.append('folder', folder);
+    try {
+      const formData = new FormData();
+      formData.append('image', file);
+      formData.append('folder', folder);
 
-    const response = await uploadAPI.uploadImage(formData);
-    return response.data.url;
+      console.log('Uploading image:', { fileName: file.name, folder, size: file.size });
+
+      const response = await uploadAPI.uploadImage(formData);
+      
+      console.log('Upload response:', response.data);
+
+      if (!response.data.url) {
+        throw new Error('URL not returned from server');
+      }
+
+      return response.data.url;
+    } catch (error: any) {
+      console.error('Upload error:', error);
+      console.error('Error response:', error.response?.data);
+      throw error;
+    }
   };
 
   const handleCreateDoctor = async (e: React.FormEvent) => {
@@ -992,16 +1007,19 @@ export default function AdminPanel() {
                       const file = e.target.files?.[0];
                       if (file) {
                         try {
+                          console.log('Starting upload for doctor profile image...');
                           const imageUrl = await uploadImage(file, 'doctors');
+                          console.log('Image URL received:', imageUrl);
                           setDoctorForm({ ...doctorForm, slika_profila: imageUrl });
                           toast({
                             title: "Uspjeh",
                             description: "Slika je uspješno uploadovana"
                           });
-                        } catch (error) {
+                        } catch (error: any) {
+                          console.error('Upload failed:', error);
                           toast({
                             title: "Greška",
-                            description: "Greška pri upload-u slike",
+                            description: error.response?.data?.message || error.message || "Greška pri upload-u slike",
                             variant: "destructive"
                           });
                         }
