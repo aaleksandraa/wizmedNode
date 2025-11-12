@@ -98,6 +98,15 @@ export default function ClinicProfile() {
     try {
       const response = await newReviewsAPI.getByKlinika(klinikaId);
       setRecenzije(response.data || []);
+      
+      // Refresh clinic data to get updated ratings
+      const clinicResponse = await clinicsAPI.getBySlug(slug!);
+      if (clinicResponse.data) {
+        setClinic({
+          ...clinicResponse.data,
+          slike: Array.isArray(clinicResponse.data.slike) ? clinicResponse.data.slike : []
+        });
+      }
     } catch (error) {
       console.error('Error fetching recenzije:', error);
     }

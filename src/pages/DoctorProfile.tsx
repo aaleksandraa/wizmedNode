@@ -108,6 +108,10 @@ export default function DoctorProfile() {
     try {
       const response = await newReviewsAPI.getByDoktor(doctor.id);
       setRecenzije(response.data || []);
+      
+      // Refresh doctor data to get updated ratings
+      const doctorResponse = await doctorsAPI.getBySlug(slug!);
+      setDoctor(doctorResponse.data);
     } catch (error) {
       console.error('Error fetching recenzije:', error);
     }
@@ -231,12 +235,14 @@ export default function DoctorProfile() {
                       </CardTitle>
                       <p className="text-lg text-muted-foreground mb-2">{doctor.specijalnost}</p>
                       <div className="flex items-center gap-4">
-                        {doctor.ocjena && (
+                        {recenzije.length > 0 && (
                           <div className="flex items-center gap-1">
                             <Star className="w-5 h-5 fill-medical-warning text-medical-warning" />
-                            <span className="font-semibold">{doctor.ocjena}</span>
+                            <span className="font-semibold">
+                              {(recenzije.reduce((sum, r) => sum + r.ocjena, 0) / recenzije.length).toFixed(1)}
+                            </span>
                             <span className="text-muted-foreground">
-                              ({doctor.broj_ocjena} ocjena)
+                              ({recenzije.length} {recenzije.length === 1 ? 'ocjena' : 'ocjena'})
                             </span>
                           </div>
                         )}
@@ -358,13 +364,20 @@ export default function DoctorProfile() {
                   <div className="mb-8 pb-6 border-b">
                     <div className="flex items-center gap-8">
                       <div className="text-center">
-                        <div className="text-5xl font-bold mb-2">{doctor.ocjena?.toFixed(1) || '0.0'}</div>
+                        <div className="text-5xl font-bold mb-2">
+                          {recenzije.length > 0 
+                            ? (recenzije.reduce((sum, r) => sum + r.ocjena, 0) / recenzije.length).toFixed(1)
+                            : '0.0'
+                          }
+                        </div>
                         <div className="flex items-center justify-center mb-2">
                           {[...Array(5)].map((_, i) => (
                             <Star
                               key={i}
                               className={`w-5 h-5 ${
-                                i < Math.round(doctor.ocjena || 0)
+                                i < Math.round(recenzije.length > 0 
+                                  ? recenzije.reduce((sum, r) => sum + r.ocjena, 0) / recenzije.length 
+                                  : 0)
                                   ? 'fill-yellow-400 text-yellow-400'
                                   : 'text-gray-300'
                               }`}
@@ -372,7 +385,7 @@ export default function DoctorProfile() {
                           ))}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {doctor.broj_ocjena} {doctor.broj_ocjena === 1 ? 'ocjena' : 'ocjena'}
+                          {recenzije.length} {recenzije.length === 1 ? 'ocjena' : 'ocjena'}
                         </p>
                       </div>
                       
