@@ -38,7 +38,10 @@ export default function Clinics() {
   const fetchClinics = async () => {
     try {
       const response = await clinicsAPI.getAll();
-      setClinics(response.data || []);
+      const clinicsList = Array.isArray(response.data) 
+        ? response.data 
+        : (response.data?.data || []);
+      setClinics(clinicsList);
     } catch (error) {
       console.error('Error fetching clinics:', error);
     } finally {
