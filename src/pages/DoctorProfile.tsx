@@ -354,7 +354,7 @@ export default function DoctorProfile() {
               </CardHeader>
               <CardContent>
                 {/* Rating Summary */}
-                {reviews.length > 0 && (
+                {recenzije.length > 0 && (
                   <div className="mb-8 pb-6 border-b">
                     <div className="flex items-center gap-8">
                       <div className="text-center">
@@ -378,8 +378,8 @@ export default function DoctorProfile() {
                       
                       <div className="flex-1 space-y-2">
                         {[5, 4, 3, 2, 1].map((rating) => {
-                          const count = reviews.filter(r => r.ocjena === rating).length;
-                          const percentage = reviews.length > 0 ? (count / reviews.length) * 100 : 0;
+                          const count = recenzije.filter(r => r.ocjena === rating).length;
+                          const percentage = recenzije.length > 0 ? (count / recenzije.length) * 100 : 0;
                           return (
                             <div key={rating} className="flex items-center gap-3">
                               <span className="text-sm w-12 text-muted-foreground">{rating} ⭐</span>
@@ -399,7 +399,7 @@ export default function DoctorProfile() {
                 )}
 
                 {/* Reviews List */}
-                {reviews.length === 0 ? (
+                {recenzije.length === 0 ? (
                   <div className="text-center py-12">
                     <MessageSquare className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
                     <p className="text-lg font-semibold mb-2">Nema još recenzija</p>
@@ -415,7 +415,7 @@ export default function DoctorProfile() {
                   </div>
                 ) : (
                   <div className="space-y-6">
-                    {reviews.map((review) => (
+                    {recenzije.map((review) => (
                       <div key={review.id} className="border-b border-border pb-6 last:border-b-0 last:pb-0">
                         <div className="flex items-start gap-3 mb-3">
                           <div className="w-10 h-10 rounded-full bg-primary-light flex items-center justify-center text-primary font-semibold flex-shrink-0">
