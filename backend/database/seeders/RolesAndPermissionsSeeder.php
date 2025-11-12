@@ -19,6 +19,7 @@ class RolesAndPermissionsSeeder extends Seeder
         // Create roles
         $adminRole = Role::create(['name' => 'admin']);
         $doctorRole = Role::create(['name' => 'doctor']);
+        $clinicRole = Role::create(['name' => 'clinic']);
         $patientRole = Role::create(['name' => 'patient']);
 
         // Create permissions
@@ -32,6 +33,7 @@ class RolesAndPermissionsSeeder extends Seeder
         Permission::create(['name' => 'update appointments']);
         Permission::create(['name' => 'delete appointments']);
         Permission::create(['name' => 'manage own profile']);
+        Permission::create(['name' => 'manage clinic profile']);
 
         // Assign permissions to roles
         $adminRole->givePermissionTo(Permission::all());
@@ -41,6 +43,13 @@ class RolesAndPermissionsSeeder extends Seeder
             'create appointments',
             'update appointments',
             'manage own profile',
+        ]);
+        
+        $clinicRole->givePermissionTo([
+            'view appointments',
+            'create appointments',
+            'update appointments',
+            'manage clinic profile',
         ]);
         
         $patientRole->givePermissionTo([

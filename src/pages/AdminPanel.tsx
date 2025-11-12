@@ -117,9 +117,11 @@ export default function AdminPanel() {
     grad: '',
     telefon: '',
     email: '',
+    password: '',
     website: '',
     latitude: '',
     longitude: '',
+    slike: [] as string[],
     radno_vrijeme: {
       ponedeljak: { open: '08:00', close: '20:00', closed: false },
       utorak: { open: '08:00', close: '20:00', closed: false },
@@ -385,9 +387,11 @@ export default function AdminPanel() {
         grad: clinicForm.grad,
         telefon: clinicForm.telefon,
         email: clinicForm.email,
+        password: clinicForm.password,
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        slike: clinicForm.slike,
         radno_vrijeme: clinicForm.radno_vrijeme
       });
 
@@ -397,8 +401,8 @@ export default function AdminPanel() {
       });
 
       setClinicForm({
-        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
-        latitude: '', longitude: '',
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', website: '',
+        latitude: '', longitude: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -424,7 +428,7 @@ export default function AdminPanel() {
     if (!editingClinic) return;
     
     try {
-      await adminAPI.updateClinic(editingClinic.id, {
+      const updateData: any = {
         naziv: clinicForm.naziv,
         opis: clinicForm.opis,
         adresa: clinicForm.adresa,
@@ -434,8 +438,15 @@ export default function AdminPanel() {
         website: clinicForm.website,
         latitude: clinicForm.latitude ? parseFloat(clinicForm.latitude) : null,
         longitude: clinicForm.longitude ? parseFloat(clinicForm.longitude) : null,
+        slike: clinicForm.slike,
         radno_vrijeme: clinicForm.radno_vrijeme
-      });
+      };
+
+      if (clinicForm.password) {
+        updateData.password = clinicForm.password;
+      }
+
+      await adminAPI.updateClinic(editingClinic.id, updateData);
 
       toast({
         title: "Uspjeh",
@@ -444,8 +455,8 @@ export default function AdminPanel() {
 
       setEditingClinic(null);
       setClinicForm({
-        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', website: '',
-        latitude: '', longitude: '',
+        naziv: '', opis: '', adresa: '', grad: '', telefon: '', email: '', password: '', website: '',
+        latitude: '', longitude: '', slike: [],
         radno_vrijeme: {
           ponedeljak: { open: '08:00', close: '20:00', closed: false },
           utorak: { open: '08:00', close: '20:00', closed: false },
@@ -555,9 +566,11 @@ export default function AdminPanel() {
       grad: clinic.grad,
       telefon: clinic.telefon,
       email: clinic.email || '',
+      password: '',
       website: clinic.website || '',
       latitude: clinic.latitude?.toString() || '',
       longitude: clinic.longitude?.toString() || '',
+      slike: Array.isArray(clinic.slike) ? clinic.slike : [],
       radno_vrijeme: clinic.radno_vrijeme || {
         ponedeljak: { open: '08:00', close: '20:00', closed: false },
         utorak: { open: '08:00', close: '20:00', closed: false },
@@ -1144,9 +1157,17 @@ export default function AdminPanel() {
                   />
                   <Input
                     type="email"
-                    placeholder="Email"
+                    placeholder="Email (za prijavu)"
                     value={clinicForm.email}
                     onChange={(e) => setClinicForm({ ...clinicForm, email: e.target.value })}
+                    required
+                  />
+                  <Input
+                    type="password"
+                    placeholder={editingClinic ? "Lozinka (ostavite prazno da ne mijenjate)" : "Lozinka"}
+                    value={clinicForm.password}
+                    onChange={(e) => setClinicForm({ ...clinicForm, password: e.target.value })}
+                    required={!editingClinic}
                   />
                   <Input
                     placeholder="Website"
@@ -1159,6 +1180,59 @@ export default function AdminPanel() {
                   value={clinicForm.opis}
                   onChange={(e) => setClinicForm({ ...clinicForm, opis: e.target.value })}
                 />
+                
+                {/* Gallery Images */}
+                <div>
+                  <label className="text-sm font-medium mb-2 block">Galerija slika</label>
+                  <Input
+                    type="file"
+                    accept="image/*"
+                    onChange={async (e) => {
+                      const file = e.target.files?.[0];
+                      if (file) {
+                        try {
+                          console.log('Starting upload for clinic gallery image...');
+                          const imageUrl = await uploadImage(file, 'clinics');
+                          console.log('Image URL received:', imageUrl);
+                          setClinicForm({ ...clinicForm, slike: [...clinicForm.slike, imageUrl] });
+                          toast({
+                            title: "Uspjeh",
+                            description: "Slika je uspješno uploadovana"
+                          });
+                        } catch (error: any) {
+                          console.error('Upload failed:', error);
+                          toast({
+                            title: "Greška",
+                            description: error.response?.data?.message || error.message || "Greška pri upload-u slike",
+                            variant: "destructive"
+                          });
+                        }
+                      }
+                    }}
+                  />
+                  {clinicForm.slike.length > 0 && (
+                    <div className="mt-3 grid grid-cols-4 gap-2">
+                      {clinicForm.slike.map((img, idx) => (
+                        <div key={idx} className="relative group">
+                          <img src={img} alt={`Slika ${idx + 1}`} className="w-full h-24 object-cover rounded-lg" />
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setClinicForm({ ...clinicForm, slike: clinicForm.slike.filter((_, i) => i !== idx) });
+                              toast({
+                                title: "Uspjeh",
+                                description: "Slika je uklonjena"
+                              });
+                            }}
+                            className="absolute top-1 right-1 bg-red-500 text-white rounded-full p-1 opacity-0 group-hover:opacity-100 transition-opacity"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
                 
                 {/* Working Hours */}
                 <div className="space-y-3">

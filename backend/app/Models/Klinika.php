@@ -13,6 +13,7 @@ class Klinika extends Model
     protected $table = 'klinike';
 
     protected $fillable = [
+        'user_id',
         'naziv',
         'slug',
         'opis',
@@ -40,6 +41,11 @@ class Klinika extends Model
     ];
 
     // Relationships
+    public function user()
+    {
+        return $this->belongsTo(User::class);
+    }
+
     public function doktori()
     {
         return $this->hasMany(Doktor::class, 'klinika_id');

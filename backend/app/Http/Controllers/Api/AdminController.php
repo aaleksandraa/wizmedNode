@@ -92,22 +92,71 @@ class AdminController extends Controller
             'adresa' => 'required|string',
             'grad' => 'required|string',
             'telefon' => 'required|string',
-            'email' => 'nullable|email',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8',
             'website' => 'nullable|url',
             'latitude' => 'nullable|numeric',
             'longitude' => 'nullable|numeric',
+            'slike' => 'nullable|array',
             'radno_vrijeme' => 'nullable|array',
             'aktivan' => 'boolean',
         ]);
 
-        $klinika = Klinika::create($validated);
+        // Create user account for clinic
+        $user = \App\Models\User::create([
+            'name' => $validated['naziv'],
+            'email' => $validated['email'],
+            'password' => bcrypt($validated['password']),
+        ]);
+        
+        $user->assignRole('clinic');
+
+        // Create clinic profile
+        $clinicData = $validated;
+        $clinicData['user_id'] = $user->id;
+        unset($clinicData['password']);
+        
+        $klinika = Klinika::create($clinicData);
+        
         return response()->json(['message' => 'Clinic created', 'klinika' => $klinika], 201);
     }
 
     public function updateClinic(Request $request, $id)
     {
         $klinika = Klinika::findOrFail($id);
-        $klinika->update($request->all());
+        
+        $validated = $request->validate([
+            'naziv' => 'sometimes|string',
+            'opis' => 'nullable|string',
+            'adresa' => 'sometimes|string',
+            'grad' => 'sometimes|string',
+            'telefon' => 'sometimes|string',
+            'email' => 'sometimes|email',
+            'password' => 'nullable|string|min:8',
+            'website' => 'nullable|url',
+            'latitude' => 'nullable|numeric',
+            'longitude' => 'nullable|numeric',
+            'slike' => 'nullable|array',
+            'radno_vrijeme' => 'nullable|array',
+            'aktivan' => 'sometimes|boolean',
+        ]);
+
+        // Update user email/password if changed
+        if ($klinika->user_id && ($request->has('email') || $request->has('password'))) {
+            $user = \App\Models\User::find($klinika->user_id);
+            if ($user) {
+                if ($request->has('email')) {
+                    $user->email = $validated['email'];
+                }
+                if ($request->has('password')) {
+                    $user->password = bcrypt($validated['password']);
+                    unset($validated['password']);
+                }
+                $user->save();
+            }
+        }
+        
+        $klinika->update($validated);
         return response()->json(['message' => 'Clinic updated', 'klinika' => $klinika]);
     }
 

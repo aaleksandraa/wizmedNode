@@ -61,6 +61,11 @@ class User extends Authenticatable
         return $this->hasOne(Doktor::class);
     }
 
+    public function klinika()
+    {
+        return $this->hasOne(Klinika::class);
+    }
+
     public function termini()
     {
         return $this->hasMany(Termin::class);
@@ -80,6 +85,11 @@ class User extends Authenticatable
     public function isDoctor()
     {
         return $this->hasRole('doctor');
+    }
+
+    public function isClinic()
+    {
+        return $this->hasRole('clinic');
     }
 
     public function isPatient()
