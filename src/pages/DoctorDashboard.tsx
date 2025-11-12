@@ -97,7 +97,7 @@ export default function DoctorDashboard() {
     ponedjeljak: { radi: true, od: '08:00', do: '16:00' },
     utorak: { radi: true, od: '08:00', do: '16:00' },
     srijeda: { radi: true, od: '08:00', do: '16:00' },
-    cetvrtak: { radi: true, od: '08:00', do: '16:00' },
+    četvrtak: { radi: true, od: '08:00', do: '16:00' },
     petak: { radi: true, od: '08:00', do: '16:00' },
     subota: { radi: false, od: '08:00', do: '16:00' },
     nedjelja: { radi: false, od: '08:00', do: '16:00' }
@@ -288,6 +288,8 @@ export default function DoctorDashboard() {
       pauze: breaks,
       odmori: holidays
     };
+
+    console.log('Sending working hours:', transformedWorkingHours);
 
     try {
       await doctorsAPI.updateProfile(updateData);
