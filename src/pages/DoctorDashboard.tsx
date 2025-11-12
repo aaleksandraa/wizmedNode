@@ -250,7 +250,7 @@ export default function DoctorDashboard() {
       if (appointmentsToComplete.length > 0) {
         for (const apt of appointmentsToComplete) {
           try {
-            await appointmentsAPI.updateStatus(apt.id, 'zavrshen');
+            await appointmentsAPI.updateStatus(apt.id, 'završen');
           } catch (error) {
             console.error('Error auto-completing appointment:', error);
           }
@@ -1223,8 +1223,8 @@ export default function DoctorDashboard() {
                                 )}
                               </div>
                               <div className="flex gap-2">
-                                {appointment.status !== 'zavrshen' && appointment.status !== 'otkazan' && (
-                                  <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
+                                {appointment.status !== 'završen' && appointment.status !== 'otkazan' && (
+                                  <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'završen')}>
                                     Završi
                                   </Button>
                                 )}
@@ -1324,9 +1324,11 @@ export default function DoctorDashboard() {
                               )}
                             </div>
                             <div className="flex gap-2">
-                              <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'zavrshen')}>
-                                Završi
-                              </Button>
+                              {appointment.status !== 'završen' && (
+                                <Button size="sm" variant="secondary" onClick={() => updateAppointmentStatus(appointment.id, 'završen')}>
+                                  Završi
+                                </Button>
+                              )}
                               <Button size="sm" variant="destructive" onClick={() => updateAppointmentStatus(appointment.id, 'otkazan')}>
                                 Otkaži
                               </Button>
