@@ -349,7 +349,9 @@ export default function Dashboard() {
           onSuccess={fetchAppointments}
         />
       )}
-    </div>
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -461,11 +463,6 @@ function getStatusVariant(status: string) {
     case 'otkazan': return 'destructive';
     default: return 'default';
   }
-}
-
-      </div>
-    </>
-  );
 }
 
 function getStatusText(status: string) {
