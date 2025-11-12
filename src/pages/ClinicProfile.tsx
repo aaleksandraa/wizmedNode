@@ -69,7 +69,10 @@ export default function ClinicProfile() {
 
       // Fetch doctors for this clinic
       const doctorsResponse = await doctorsAPI.getAll({ klinika_id: clinicData.id });
-      setDoctors(doctorsResponse.data || []);
+      const doctorsList = Array.isArray(doctorsResponse.data) 
+        ? doctorsResponse.data 
+        : (doctorsResponse.data?.data || []);
+      setDoctors(doctorsList);
     } catch (error) {
       console.error('Error fetching clinic data:', error);
       toast({
